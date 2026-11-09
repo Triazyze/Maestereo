@@ -2,7 +2,7 @@
 
 > **Status:** MVP definition  
 > **Platform:** Android  
-> **Product name:** Master Maestro  
+> **Product name:** Maestereo  
 > **Document language:** English  
 > **Implementation language:** Kotlin
 

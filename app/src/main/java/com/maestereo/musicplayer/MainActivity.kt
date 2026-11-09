@@ -1,4 +1,4 @@
-package com.mastermaestro.musicplayer
+package com.maestereo.musicplayer
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,15 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.mastermaestro.musicplayer.ui.theme.MasterMaestroTheme
+import com.maestereo.musicplayer.ui.theme.MaestereoTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MasterMaestroTheme {
+            MaestereoTheme {
                 Surface {
-                    MasterMaestroApp()
+                    MaestereoApp()
                 }
             }
         }
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MasterMaestroApp() {
+private fun MaestereoApp() {
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,

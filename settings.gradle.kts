@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Master Maestro"
+rootProject.name = "Maestereo"
 include(":app")

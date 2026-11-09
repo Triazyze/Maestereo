@@ -4,7 +4,7 @@
         android:allowBackup="true"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MasterMaestro">
+        android:theme="@style/Theme.Maestereo">
         <activity
             android:name=".MainActivity"
             android:exported="true">

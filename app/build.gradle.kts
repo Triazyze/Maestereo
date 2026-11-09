@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.mastermaestro.musicplayer"
+    namespace = "com.maestereo.musicplayer"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.mastermaestro.musicplayer"
+        applicationId = "com.maestereo.musicplayer"
         minSdk = 29
         targetSdk = 37
         versionCode = 1

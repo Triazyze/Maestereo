@@ -1,9 +1,9 @@
-package com.mastermaestro.musicplayer.ui.theme
+package com.maestereo.musicplayer.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 
 @Composable
-fun MasterMaestroTheme(content: @Composable () -> Unit) {
+fun MaestereoTheme(content: @Composable () -> Unit) {
     MaterialTheme(content = content)
 }
