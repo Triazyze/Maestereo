@@ -29,6 +29,16 @@ class PlaybackController(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishState()
 
         override fun onPlaybackStateChanged(playbackState: Int) = publishState()
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) = publishState()
+
+        override fun onRepeatModeChanged(repeatMode: Int) = publishState()
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = publishState()
     }
 
     init {
@@ -68,6 +78,44 @@ class PlaybackController(
         controller = null
     }
 
+    fun togglePlayPause() {
+        controller?.let { availableController ->
+            if (availableController.isPlaying) availableController.pause() else availableController.play()
+        }
+    }
+
+    fun skipToPrevious() {
+        controller?.seekToPreviousMediaItem()
+    }
+
+    fun skipToNext() {
+        controller?.seekToNextMediaItem()
+    }
+
+    fun seekTo(positionMillis: Long) {
+        controller?.seekTo(positionMillis.coerceAtLeast(0L))
+    }
+
+    fun toggleShuffle() {
+        controller?.let { availableController ->
+            availableController.shuffleModeEnabled = !availableController.shuffleModeEnabled
+        }
+    }
+
+    fun cycleRepeatMode() {
+        controller?.let { availableController ->
+            availableController.repeatMode = when (availableController.repeatMode) {
+                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
+                Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
+                else -> Player.REPEAT_MODE_OFF
+            }
+        }
+    }
+
+    fun refreshProgress() {
+        if (controller?.isPlaying == true) publishState()
+    }
+
     private fun startPlayback(
         mediaController: MediaController,
         request: PlaybackRequest,
@@ -86,6 +134,12 @@ class PlaybackController(
         mutableUiState.value = PlaybackUiState(
             currentMediaId = availableController.currentMediaItem?.mediaId,
             isPlaying = availableController.isPlaying,
+            positionMillis = availableController.currentPosition.coerceAtLeast(0L),
+            durationMillis = availableController.duration.coerceAtLeast(0L),
+            hasPrevious = availableController.hasPreviousMediaItem(),
+            hasNext = availableController.hasNextMediaItem(),
+            shuffleEnabled = availableController.shuffleModeEnabled,
+            repeatMode = availableController.repeatMode,
         )
     }
 
@@ -118,4 +172,10 @@ class PlaybackController(
 data class PlaybackUiState(
     val currentMediaId: String? = null,
     val isPlaying: Boolean = false,
+    val positionMillis: Long = 0L,
+    val durationMillis: Long = 0L,
+    val hasPrevious: Boolean = false,
+    val hasNext: Boolean = false,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: Int = Player.REPEAT_MODE_OFF,
 )

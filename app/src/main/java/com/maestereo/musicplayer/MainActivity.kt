@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
@@ -25,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.Player
 import com.maestereo.musicplayer.music.model.MusicTrack
 import com.maestereo.musicplayer.music.playback.PlaybackUiState
 import com.maestereo.musicplayer.ui.library.LibraryUiState
@@ -85,6 +88,12 @@ private fun MaestereoApp() {
         onRequestPermission = { permissionLauncher.launch(audioPermission()) },
         onRefresh = viewModel::loadLibrary,
         onPlayTrack = viewModel::playTrack,
+        onTogglePlayPause = viewModel::togglePlayPause,
+        onSkipToPrevious = viewModel::skipToPrevious,
+        onSkipToNext = viewModel::skipToNext,
+        onSeekTo = viewModel::seekTo,
+        onToggleShuffle = viewModel::toggleShuffle,
+        onCycleRepeatMode = viewModel::cycleRepeatMode,
     )
 }
 
@@ -95,6 +104,12 @@ private fun LibraryScreen(
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipToPrevious: () -> Unit,
+    onSkipToNext: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Text(
@@ -113,6 +128,12 @@ private fun LibraryScreen(
                 playbackUiState = playbackUiState,
                 onRefresh = onRefresh,
                 onPlayTrack = onPlayTrack,
+                onTogglePlayPause = onTogglePlayPause,
+                onSkipToPrevious = onSkipToPrevious,
+                onSkipToNext = onSkipToNext,
+                onSeekTo = onSeekTo,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeatMode = onCycleRepeatMode,
             )
         }
     }
@@ -176,6 +197,12 @@ private fun TrackList(
     playbackUiState: PlaybackUiState,
     onRefresh: () -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onSkipToPrevious: () -> Unit,
+    onSkipToNext: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
 ) {
     val currentTrack = tracks.firstOrNull { track ->
         track.mediaId.toString() == playbackUiState.currentMediaId
@@ -188,6 +215,16 @@ private fun TrackList(
         if (playbackUiState.isPlaying) {
             Text(text = stringResource(R.string.playing_indicator))
         }
+        Spacer(modifier = Modifier.height(12.dp))
+        PlaybackControls(
+            playbackUiState = playbackUiState,
+            onTogglePlayPause = onTogglePlayPause,
+            onSkipToPrevious = onSkipToPrevious,
+            onSkipToNext = onSkipToNext,
+            onSeekTo = onSeekTo,
+            onToggleShuffle = onToggleShuffle,
+            onCycleRepeatMode = onCycleRepeatMode,
+        )
         Spacer(modifier = Modifier.height(12.dp))
     }
     Button(onClick = onRefresh) {
@@ -209,6 +246,76 @@ private fun TrackList(
             HorizontalDivider()
         }
     }
+}
+
+@Composable
+private fun PlaybackControls(
+    playbackUiState: PlaybackUiState,
+    onTogglePlayPause: () -> Unit,
+    onSkipToPrevious: () -> Unit,
+    onSkipToNext: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
+) {
+    val durationMillis = playbackUiState.durationMillis.coerceAtLeast(1L)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Slider(
+            value = playbackUiState.positionMillis.toFloat().coerceIn(0f, durationMillis.toFloat()),
+            onValueChange = { position -> onSeekTo(position.toLong()) },
+            valueRange = 0f..durationMillis.toFloat(),
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = formatDuration(playbackUiState.positionMillis))
+            Text(text = formatDuration(playbackUiState.durationMillis))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onSkipToPrevious,
+                enabled = playbackUiState.hasPrevious,
+            ) {
+                Text(text = stringResource(R.string.previous))
+            }
+            Button(onClick = onTogglePlayPause) {
+                Text(
+                    text = stringResource(
+                        if (playbackUiState.isPlaying) R.string.pause else R.string.play,
+                    ),
+                )
+            }
+            Button(
+                onClick = onSkipToNext,
+                enabled = playbackUiState.hasNext,
+            ) {
+                Text(text = stringResource(R.string.next))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onToggleShuffle) {
+                Text(
+                    text = stringResource(
+                        if (playbackUiState.shuffleEnabled) R.string.shuffle_on else R.string.shuffle_off,
+                    ),
+                )
+            }
+            Button(onClick = onCycleRepeatMode) {
+                Text(text = stringResource(repeatModeLabel(playbackUiState.repeatMode)))
+            }
+        }
+    }
+}
+
+private fun repeatModeLabel(repeatMode: Int): Int = when (repeatMode) {
+    Player.REPEAT_MODE_ONE -> R.string.repeat_one
+    Player.REPEAT_MODE_ALL -> R.string.repeat_all
+    else -> R.string.repeat_off
+}
+
+private fun formatDuration(durationMillis: Long): String {
+    val totalSeconds = durationMillis.coerceAtLeast(0L) / 1_000L
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return "$minutes:${seconds.toString().padStart(2, '0')}"
 }
 
 private fun Context.hasAudioPermission(): Boolean =

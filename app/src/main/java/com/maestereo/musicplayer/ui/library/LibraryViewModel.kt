@@ -9,6 +9,8 @@ import com.maestereo.musicplayer.music.model.MusicTrack
 import com.maestereo.musicplayer.music.playback.PlaybackController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class LibraryViewModel(
@@ -20,6 +22,15 @@ class LibraryViewModel(
 
     val uiState = mutableUiState.asStateFlow()
     val playbackUiState = playbackController.uiState
+
+    init {
+        viewModelScope.launch {
+            while (isActive) {
+                playbackController.refreshProgress()
+                delay(PROGRESS_UPDATE_INTERVAL_MILLIS)
+            }
+        }
+    }
 
     fun loadLibrary() {
         viewModelScope.launch {
@@ -43,6 +54,18 @@ class LibraryViewModel(
         playbackController.play(tracks, startIndex)
     }
 
+    fun togglePlayPause() = playbackController.togglePlayPause()
+
+    fun skipToPrevious() = playbackController.skipToPrevious()
+
+    fun skipToNext() = playbackController.skipToNext()
+
+    fun seekTo(positionMillis: Long) = playbackController.seekTo(positionMillis)
+
+    fun toggleShuffle() = playbackController.toggleShuffle()
+
+    fun cycleRepeatMode() = playbackController.cycleRepeatMode()
+
     override fun onCleared() {
         playbackController.release()
         super.onCleared()
@@ -58,6 +81,10 @@ class LibraryViewModel(
             }
             throw IllegalArgumentException("Unsupported ViewModel class: ${modelClass.name}")
         }
+    }
+
+    private companion object {
+        const val PROGRESS_UPDATE_INTERVAL_MILLIS = 500L
     }
 }
 

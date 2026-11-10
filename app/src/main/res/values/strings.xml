@@ -13,4 +13,13 @@
     <string name="unknown_artist">Unknown artist</string>
     <string name="now_playing">Now playing: %1$s</string>
     <string name="playing_indicator">Playing</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="shuffle_on">Shuffle: on</string>
+    <string name="shuffle_off">Shuffle: off</string>
+    <string name="repeat_off">Repeat: off</string>
+    <string name="repeat_one">Repeat: one</string>
+    <string name="repeat_all">Repeat: all</string>
 </resources>
