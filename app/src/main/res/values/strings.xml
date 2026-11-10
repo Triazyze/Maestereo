@@ -11,4 +11,6 @@
     <string name="library_error">Unable to read the music library.</string>
     <string name="library_retry">Try again</string>
     <string name="unknown_artist">Unknown artist</string>
+    <string name="now_playing">Now playing: %1$s</string>
+    <string name="playing_indicator">Playing</string>
 </resources>

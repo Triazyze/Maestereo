@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.maestereo.musicplayer.music.library.MusicScanner
 import com.maestereo.musicplayer.music.model.MusicTrack
+import com.maestereo.musicplayer.music.playback.PlaybackController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -14,9 +15,11 @@ class LibraryViewModel(
     applicationContext: Context,
 ) : ViewModel() {
     private val scanner = MusicScanner(applicationContext.contentResolver)
+    private val playbackController = PlaybackController(applicationContext)
     private val mutableUiState = MutableStateFlow<LibraryUiState>(LibraryUiState.PermissionRequired)
 
     val uiState = mutableUiState.asStateFlow()
+    val playbackUiState = playbackController.uiState
 
     fun loadLibrary() {
         viewModelScope.launch {
@@ -34,6 +37,15 @@ class LibraryViewModel(
 
     fun onPermissionDenied() {
         mutableUiState.value = LibraryUiState.PermissionRequired
+    }
+
+    fun playTrack(tracks: List<MusicTrack>, startIndex: Int) {
+        playbackController.play(tracks, startIndex)
+    }
+
+    override fun onCleared() {
+        playbackController.release()
+        super.onCleared()
     }
 
     class Factory(

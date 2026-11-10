@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maestereo.musicplayer.music.model.MusicTrack
+import com.maestereo.musicplayer.music.playback.PlaybackUiState
 import com.maestereo.musicplayer.ui.library.LibraryUiState
 import com.maestereo.musicplayer.ui.library.LibraryViewModel
 import com.maestereo.musicplayer.ui.theme.MaestereoTheme
@@ -64,6 +66,7 @@ private fun MaestereoApp() {
     val viewModelFactory = remember(applicationContext) { LibraryViewModel.Factory(applicationContext) }
     val viewModel: LibraryViewModel = viewModel(factory = viewModelFactory)
     val uiState by viewModel.uiState.collectAsState()
+    val playbackUiState by viewModel.playbackUiState.collectAsState()
     var hasAudioPermission by remember { mutableStateOf(context.hasAudioPermission()) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -78,16 +81,20 @@ private fun MaestereoApp() {
 
     LibraryScreen(
         uiState = uiState,
+        playbackUiState = playbackUiState,
         onRequestPermission = { permissionLauncher.launch(audioPermission()) },
         onRefresh = viewModel::loadLibrary,
+        onPlayTrack = viewModel::playTrack,
     )
 }
 
 @Composable
 private fun LibraryScreen(
     uiState: LibraryUiState,
+    playbackUiState: PlaybackUiState,
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
+    onPlayTrack: (List<MusicTrack>, Int) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
         Text(
@@ -101,7 +108,12 @@ private fun LibraryScreen(
             LibraryUiState.Loading -> LoadingContent()
             LibraryUiState.Empty -> EmptyLibraryContent(onRefresh)
             LibraryUiState.Error -> ErrorContent(onRefresh)
-            is LibraryUiState.Loaded -> TrackList(uiState.tracks, onRefresh)
+            is LibraryUiState.Loaded -> TrackList(
+                tracks = uiState.tracks,
+                playbackUiState = playbackUiState,
+                onRefresh = onRefresh,
+                onPlayTrack = onPlayTrack,
+            )
         }
     }
 }
@@ -161,15 +173,31 @@ private fun ErrorContent(onRefresh: () -> Unit) {
 @Composable
 private fun TrackList(
     tracks: List<MusicTrack>,
+    playbackUiState: PlaybackUiState,
     onRefresh: () -> Unit,
+    onPlayTrack: (List<MusicTrack>, Int) -> Unit,
 ) {
+    val currentTrack = tracks.firstOrNull { track ->
+        track.mediaId.toString() == playbackUiState.currentMediaId
+    }
+    currentTrack?.let { track ->
+        Text(
+            text = stringResource(R.string.now_playing, track.title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (playbackUiState.isPlaying) {
+            Text(text = stringResource(R.string.playing_indicator))
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+    }
     Button(onClick = onRefresh) {
         Text(text = stringResource(R.string.library_refresh))
     }
     Spacer(modifier = Modifier.height(12.dp))
     LazyColumn {
-        items(tracks, key = { track -> track.mediaId }) { track ->
+        itemsIndexed(tracks, key = { _, track -> track.mediaId }) { index, track ->
             ListItem(
+                modifier = Modifier.clickable { onPlayTrack(tracks, index) },
                 headlineContent = { Text(track.title) },
                 supportingContent = {
                     Text(track.artist ?: stringResource(R.string.unknown_artist))
