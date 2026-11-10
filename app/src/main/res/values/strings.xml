@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">Maestereo</string>
+    <string name="library_title">Music library</string>
+    <string name="library_permission_title">Allow access to your music</string>
+    <string name="library_permission_message">Maestereo needs audio access to find and play music stored on this device.</string>
+    <string name="library_permission_action">Allow audio access</string>
+    <string name="library_loading">Scanning your music library…</string>
+    <string name="library_empty_title">No music found</string>
+    <string name="library_empty_message">Add audio files to this device, then refresh the library.</string>
+    <string name="library_refresh">Refresh library</string>
+    <string name="library_error">Unable to read the music library.</string>
+    <string name="library_retry">Try again</string>
+    <string name="unknown_artist">Unknown artist</string>
 </resources>
