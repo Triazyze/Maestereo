@@ -1,6 +1,11 @@
 <resources>
     <string name="app_name">Maestereo</string>
     <string name="library_title">Music library</string>
+    <string name="library_subtitle">Your music, ready to play</string>
+    <plurals name="library_tracks_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
     <string name="library_permission_title">Allow access to your music</string>
     <string name="library_permission_message">Maestereo needs audio access to find and play music stored on this device.</string>
     <string name="library_permission_action">Allow audio access</string>
@@ -11,12 +16,15 @@
     <string name="library_error">Unable to read the music library.</string>
     <string name="library_retry">Try again</string>
     <string name="unknown_artist">Unknown artist</string>
-    <string name="now_playing">Now playing: %1$s</string>
-    <string name="playing_indicator">Playing</string>
+    <string name="now_playing">Now playing</string>
+    <string name="back_to_library">Back to library</string>
+    <string name="no_track_selected">No track is currently selected.</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="previous">Previous</string>
     <string name="next">Next</string>
+    <string name="rewind">Rewind 10 seconds</string>
+    <string name="fast_forward">Fast forward 10 seconds</string>
     <string name="shuffle_on">Shuffle: on</string>
     <string name="shuffle_off">Shuffle: off</string>
     <string name="repeat_off">Repeat: off</string>
