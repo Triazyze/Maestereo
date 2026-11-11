@@ -7,18 +7,25 @@ import androidx.lifecycle.viewModelScope
 import com.maestereo.musicplayer.music.library.MusicScanner
 import com.maestereo.musicplayer.music.model.MusicTrack
 import com.maestereo.musicplayer.music.playback.PlaybackController
+import com.maestereo.musicplayer.music.search.MusicSearchEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class LibraryViewModel(
     applicationContext: Context,
 ) : ViewModel() {
     private val scanner = MusicScanner(applicationContext.contentResolver)
     private val playbackController = PlaybackController(applicationContext)
+    private val searchEngine = MusicSearchEngine()
     private val mutableUiState = MutableStateFlow<LibraryUiState>(LibraryUiState.PermissionRequired)
+    private var searchIndex: MusicSearchEngine.MusicSearchIndex? = null
+    private var searchJob: Job? = null
 
     val uiState = mutableUiState.asStateFlow()
     val playbackUiState = playbackController.uiState
@@ -37,7 +44,13 @@ class LibraryViewModel(
             mutableUiState.value = LibraryUiState.Loading
             mutableUiState.value = try {
                 val tracks = scanner.scan()
-                if (tracks.isEmpty()) LibraryUiState.Empty else LibraryUiState.Loaded(tracks)
+                if (tracks.isEmpty()) {
+                    searchIndex = null
+                    LibraryUiState.Empty
+                } else {
+                    searchIndex = withContext(Dispatchers.Default) { searchEngine.createIndex(tracks) }
+                    LibraryUiState.Loaded(tracks)
+                }
             } catch (_: SecurityException) {
                 LibraryUiState.PermissionRequired
             } catch (_: Exception) {
@@ -48,6 +61,22 @@ class LibraryViewModel(
 
     fun onPermissionDenied() {
         mutableUiState.value = LibraryUiState.PermissionRequired
+    }
+
+    fun updateSearchQuery(query: String) {
+        val loadedState = mutableUiState.value as? LibraryUiState.Loaded ?: return
+        mutableUiState.value = loadedState.copy(searchQuery = query)
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MILLIS)
+            val results = withContext(Dispatchers.Default) {
+                searchIndex?.search(query).orEmpty()
+            }
+            val currentState = mutableUiState.value as? LibraryUiState.Loaded ?: return@launch
+            if (currentState.searchQuery == query) {
+                mutableUiState.value = currentState.copy(searchResults = results)
+            }
+        }
     }
 
     fun playTrack(tracks: List<MusicTrack>, startIndex: Int) {
@@ -67,6 +96,7 @@ class LibraryViewModel(
     fun cycleRepeatMode() = playbackController.cycleRepeatMode()
 
     override fun onCleared() {
+        searchJob?.cancel()
         playbackController.release()
         super.onCleared()
     }
@@ -85,6 +115,7 @@ class LibraryViewModel(
 
     private companion object {
         const val PROGRESS_UPDATE_INTERVAL_MILLIS = 500L
+        const val SEARCH_DEBOUNCE_MILLIS = 200L
     }
 }
 
@@ -93,5 +124,9 @@ sealed interface LibraryUiState {
     data object Loading : LibraryUiState
     data object Empty : LibraryUiState
     data object Error : LibraryUiState
-    data class Loaded(val tracks: List<MusicTrack>) : LibraryUiState
+    data class Loaded(
+        val tracks: List<MusicTrack>,
+        val searchQuery: String = "",
+        val searchResults: List<MusicTrack> = tracks,
+    ) : LibraryUiState
 }

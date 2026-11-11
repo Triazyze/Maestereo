@@ -22,4 +22,7 @@
     <string name="repeat_off">Repeat: off</string>
     <string name="repeat_one">Repeat: one</string>
     <string name="repeat_all">Repeat: all</string>
+    <string name="search_label">Search music</string>
+    <string name="search_placeholder">Title, artist, album, folder…</string>
+    <string name="search_empty">No matching tracks found.</string>
 </resources>

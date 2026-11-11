@@ -26,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -87,6 +88,7 @@ private fun MaestereoApp() {
         playbackUiState = playbackUiState,
         onRequestPermission = { permissionLauncher.launch(audioPermission()) },
         onRefresh = viewModel::loadLibrary,
+        onSearchQueryChange = viewModel::updateSearchQuery,
         onPlayTrack = viewModel::playTrack,
         onTogglePlayPause = viewModel::togglePlayPause,
         onSkipToPrevious = viewModel::skipToPrevious,
@@ -103,6 +105,7 @@ private fun LibraryScreen(
     playbackUiState: PlaybackUiState,
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipToPrevious: () -> Unit,
@@ -125,8 +128,11 @@ private fun LibraryScreen(
             LibraryUiState.Error -> ErrorContent(onRefresh)
             is LibraryUiState.Loaded -> TrackList(
                 tracks = uiState.tracks,
+                searchQuery = uiState.searchQuery,
+                searchResults = uiState.searchResults,
                 playbackUiState = playbackUiState,
                 onRefresh = onRefresh,
+                onSearchQueryChange = onSearchQueryChange,
                 onPlayTrack = onPlayTrack,
                 onTogglePlayPause = onTogglePlayPause,
                 onSkipToPrevious = onSkipToPrevious,
@@ -194,8 +200,11 @@ private fun ErrorContent(onRefresh: () -> Unit) {
 @Composable
 private fun TrackList(
     tracks: List<MusicTrack>,
+    searchQuery: String,
+    searchResults: List<MusicTrack>,
     playbackUiState: PlaybackUiState,
     onRefresh: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
     onTogglePlayPause: () -> Unit,
     onSkipToPrevious: () -> Unit,
@@ -231,10 +240,23 @@ private fun TrackList(
         Text(text = stringResource(R.string.library_refresh))
     }
     Spacer(modifier = Modifier.height(12.dp))
+    OutlinedTextField(
+        value = searchQuery,
+        onValueChange = onSearchQueryChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(text = stringResource(R.string.search_label)) },
+        placeholder = { Text(text = stringResource(R.string.search_placeholder)) },
+        singleLine = true,
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    if (searchResults.isEmpty()) {
+        Text(text = stringResource(R.string.search_empty))
+        return
+    }
     LazyColumn {
-        itemsIndexed(tracks, key = { _, track -> track.mediaId }) { index, track ->
+        itemsIndexed(searchResults, key = { _, track -> track.mediaId }) { index, track ->
             ListItem(
-                modifier = Modifier.clickable { onPlayTrack(tracks, index) },
+                modifier = Modifier.clickable { onPlayTrack(searchResults, index) },
                 headlineContent = { Text(track.title) },
                 supportingContent = {
                     Text(track.artist ?: stringResource(R.string.unknown_artist))
