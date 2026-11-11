@@ -3,6 +3,7 @@ package com.maestereo.musicplayer.ui.library
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,12 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.maestereo.musicplayer.R
 import com.maestereo.musicplayer.music.model.MusicTrack
@@ -39,8 +42,8 @@ fun LibraryScreen(
             .fillMaxSize()
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
-        LibraryHeader()
-        Spacer(modifier = Modifier.height(20.dp))
+        MenuBar()
+        Spacer(modifier = Modifier.height(12.dp))
 
         when (uiState) {
             LibraryUiState.PermissionRequired -> PermissionContent(onRequestPermission)
@@ -61,16 +64,18 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun LibraryHeader() {
-    Text(
-        text = stringResource(R.string.library_title),
-        style = MaterialTheme.typography.headlineLarge,
-    )
-    Text(
-        text = stringResource(R.string.library_subtitle),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
-    )
+private fun MenuBar() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_settings),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

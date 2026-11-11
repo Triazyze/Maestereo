@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -55,19 +57,29 @@ fun PlayerScreen(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = stringResource(R.string.now_playing),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelLarge,
+                AlbumArtwork(
+                    contentUri = currentTrack.contentUri,
+                    modifier = Modifier
+                        .fillMaxWidth(0.78f)
+                        .aspectRatio(1f)
+                        .align(Alignment.CenterHorizontally),
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(28.dp))
                 Text(text = currentTrack.title, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     text = currentTrack.artist ?: stringResource(R.string.unknown_artist),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Spacer(modifier = Modifier.height(36.dp))
+                displayFolderPath(currentTrack.relativeFolderPath)?.let { folderPath ->
+                    Text(
+                        text = folderPath,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Spacer(modifier = Modifier.height(28.dp))
                 PlaybackControls(
                     playbackUiState = playbackUiState,
                     onTogglePlayPause = onTogglePlayPause,
@@ -80,4 +92,18 @@ fun PlayerScreen(
             }
         }
     }
+}
+
+private fun displayFolderPath(relativeFolderPath: String): String? {
+    val segments = relativeFolderPath
+        .split('/')
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+        .dropWhile { segment ->
+            segment.equals("music", ignoreCase = true) ||
+                segment.equals("audio", ignoreCase = true) ||
+                segment.equals("internal storage", ignoreCase = true) ||
+                segment.equals("sd card", ignoreCase = true)
+        }
+    return segments.joinToString(separator = " / ").takeIf(String::isNotEmpty)
 }

@@ -53,6 +53,17 @@ class MusicSearchEngineTest {
         assertTrue(searchEngine.search(listOf(titleMatch, folderMatch), "jazz").isEmpty())
     }
 
+    @Test
+    fun emptySearchPreservesLibraryOrder() {
+        val firstTrack = track(mediaId = 1L, title = "Zulu", filename = "Zulu.mp3")
+        val secondTrack = track(mediaId = 2L, title = "Alpha", filename = "Alpha.mp3")
+
+        assertEquals(
+            listOf(firstTrack, secondTrack),
+            searchEngine.search(listOf(firstTrack, secondTrack), ""),
+        )
+    }
+
     private fun track(
         mediaId: Long = 1L,
         title: String,

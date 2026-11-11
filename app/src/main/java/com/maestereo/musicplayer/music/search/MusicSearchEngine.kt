@@ -22,10 +22,10 @@ class MusicSearchEngine {
         private val indexedTracks: List<IndexedTrack>,
     ) {
         fun search(query: String): List<MusicTrack> {
-        val normalizedQuery = SearchNormalizer.normalize(query)
-        if (normalizedQuery.isEmpty()) return indexedTracks.map(IndexedTrack::track).sortedWith(trackOrder)
+            val normalizedQuery = SearchNormalizer.normalize(query)
+            if (normalizedQuery.isEmpty()) return indexedTracks.map(IndexedTrack::track)
 
-        val queryTokens = normalizedQuery.split(' ')
+            val queryTokens = normalizedQuery.split(' ')
             return indexedTracks
                 .mapNotNull { indexedTrack ->
                     score(indexedTrack, normalizedQuery, queryTokens)?.let { score ->
@@ -89,8 +89,6 @@ class MusicSearchEngine {
     )
 
     private companion object {
-        val trackOrder = compareBy<MusicTrack>({ SearchNormalizer.normalize(it.title) }, { it.mediaId })
-
         const val TITLE_WEIGHT = 100
         const val FILENAME_WEIGHT = 90
         const val ARTIST_WEIGHT = 85
