@@ -14,12 +14,16 @@ import androidx.room.Transaction
 import androidx.room.withTransaction
 import com.maestereo.musicplayer.music.model.MusicTrack
 
-class MusicLibraryCache(context: Context) {
-    private val database = Room.databaseBuilder(
-        context.applicationContext,
-        MusicLibraryDatabase::class.java,
-        DATABASE_NAME,
-    ).build()
+class MusicLibraryCache internal constructor(
+    private val database: MusicLibraryDatabase,
+) {
+    constructor(context: Context) : this(
+        Room.databaseBuilder(
+            context.applicationContext,
+            MusicLibraryDatabase::class.java,
+            DATABASE_NAME,
+        ).build(),
+    )
 
     suspend fun hasCachedLibrary(): Boolean =
         database.cacheDao().hasCachedTracks() || database.cacheDao().hasCompletedScan()

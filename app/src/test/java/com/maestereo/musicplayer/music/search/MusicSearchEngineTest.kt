@@ -64,18 +64,66 @@ class MusicSearchEngineTest {
         )
     }
 
+    @Test
+    fun searchRequiresEveryQueryTokenToMatch() {
+        val metalTrack = track(mediaId = 1L, title = "The Last Stand", filename = "The Last Stand.flac")
+        val ambientTrack = track(mediaId = 2L, title = "Ambient Rock", filename = "Ambient Rock.mp3")
+
+        assertEquals(emptyList<MusicTrack>(), searchEngine.search(listOf(metalTrack, ambientTrack), "last rock"))
+    }
+
+    @Test
+    fun searchMatchesArtistAlbumAndGenre() {
+        val artistTrack = track(
+            mediaId = 1L,
+            title = "Track One",
+            filename = "Track One.mp3",
+            artist = "Sabaton",
+        )
+        val albumTrack = track(
+            mediaId = 2L,
+            title = "Track Two",
+            filename = "Track Two.mp3",
+            album = "The Last Stand",
+        )
+        val genreTrack = track(
+            mediaId = 3L,
+            title = "Track Three",
+            filename = "Track Three.mp3",
+            genre = "Power Metal",
+        )
+
+        assertEquals(listOf(artistTrack), searchEngine.search(listOf(artistTrack), "sabaton"))
+        assertEquals(listOf(albumTrack), searchEngine.search(listOf(albumTrack), "last stand"))
+        assertEquals(listOf(genreTrack), searchEngine.search(listOf(genreTrack), "power metal"))
+    }
+
+    @Test
+    fun searchUsesMediaIdAsStableTieBreaker() {
+        val laterTrack = track(mediaId = 2L, title = "Same", filename = "Same Two.mp3")
+        val firstTrack = track(mediaId = 1L, title = "Same", filename = "Same One.mp3")
+
+        assertEquals(
+            listOf(firstTrack, laterTrack),
+            searchEngine.search(listOf(laterTrack, firstTrack), "same"),
+        )
+    }
+
     private fun track(
         mediaId: Long = 1L,
         title: String,
         filename: String,
         relativeFolderPath: String = "Music",
+        artist: String? = null,
+        album: String? = null,
+        genre: String? = null,
     ) = MusicTrack(
         mediaId = mediaId,
         contentUri = "content://media/external/audio/media/$mediaId",
         title = title,
-        artist = null,
-        album = null,
-        genre = null,
+        artist = artist,
+        album = album,
+        genre = genre,
         durationMillis = 1L,
         filename = filename,
         relativeFolderPath = relativeFolderPath,

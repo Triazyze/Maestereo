@@ -52,17 +52,20 @@ fun MusicTrackList(
     onSearchQueryChange: (String) -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
 ) {
+    val currentLibraryIndex = remember(tracks, playbackUiState.currentMediaId) {
+        tracks.indexOfFirst { track -> track.mediaId.toString() == playbackUiState.currentMediaId }
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.padding(horizontal = CONTENT_HORIZONTAL_PADDING),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (playbackUiState.trackCount > 0) {
+                text = if (playbackUiState.activeQueueId == null && currentLibraryIndex >= 0) {
                     stringResource(
                         R.string.queue_position,
-                        playbackUiState.currentTrackIndex.coerceAtLeast(0) + 1,
-                        playbackUiState.trackCount,
+                        currentLibraryIndex + 1,
+                        tracks.size,
                     )
                 } else {
                     pluralStringResource(R.plurals.library_tracks_count, tracks.size, tracks.size)
