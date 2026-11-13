@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.maestereo.musicplayer.music.library.MusicScanner
 import com.maestereo.musicplayer.music.model.MusicTrack
 import com.maestereo.musicplayer.music.playback.PlaybackController
+import com.maestereo.musicplayer.music.playlist.Playlist
+import com.maestereo.musicplayer.music.playlist.PlaylistStore
 import com.maestereo.musicplayer.music.search.MusicSearchEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,12 +24,15 @@ class LibraryViewModel(
 ) : ViewModel() {
     private val scanner = MusicScanner(applicationContext.contentResolver)
     private val playbackController = PlaybackController(applicationContext)
+    private val playlistStore = PlaylistStore(applicationContext)
     private val searchEngine = MusicSearchEngine()
     private val mutableUiState = MutableStateFlow<LibraryUiState>(LibraryUiState.PermissionRequired)
+    private val mutablePlaylists = MutableStateFlow(playlistStore.load())
     private var searchIndex: MusicSearchEngine.MusicSearchIndex? = null
     private var searchJob: Job? = null
 
     val uiState = mutableUiState.asStateFlow()
+    val playlists = mutablePlaylists.asStateFlow()
     val playbackUiState = playbackController.uiState
 
     init {
@@ -83,6 +88,14 @@ class LibraryViewModel(
         playbackController.play(tracks, startIndex)
     }
 
+    fun playPlaylistTrack(
+        playlistId: String,
+        tracks: List<MusicTrack>,
+        startIndex: Int,
+    ) {
+        playbackController.play(tracks, startIndex, playlistId)
+    }
+
     fun togglePlayPause() = playbackController.togglePlayPause()
 
     fun skipToPrevious() = playbackController.skipToPrevious()
@@ -94,6 +107,33 @@ class LibraryViewModel(
     fun toggleShuffle() = playbackController.toggleShuffle()
 
     fun cycleRepeatMode() = playbackController.cycleRepeatMode()
+
+    fun createPlaylist(name: String) {
+        if (name.isNotBlank()) {
+            playlistStore.create(name)
+            mutablePlaylists.value = playlistStore.load()
+        }
+    }
+
+    fun renamePlaylist(playlistId: String, name: String) {
+        if (name.isNotBlank()) {
+            mutablePlaylists.value = playlistStore.rename(playlistId, name)
+        }
+    }
+
+    fun deletePlaylist(playlistId: String) {
+        mutablePlaylists.value = playlistStore.delete(playlistId)
+    }
+
+    fun addTracksToPlaylist(playlistId: String, trackMediaIds: Collection<Long>) {
+        if (trackMediaIds.isNotEmpty()) {
+            mutablePlaylists.value = playlistStore.addTracks(playlistId, trackMediaIds)
+        }
+    }
+
+    fun removeTrackFromPlaylist(playlistId: String, trackMediaId: Long) {
+        mutablePlaylists.value = playlistStore.removeTrack(playlistId, trackMediaId)
+    }
 
     override fun onCleared() {
         searchJob?.cancel()

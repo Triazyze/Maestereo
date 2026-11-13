@@ -23,6 +23,7 @@ class PlaybackController(
     )
     private var controller: MediaController? = null
     private var pendingRequest: PlaybackRequest? = null
+    private var activeQueueId: String? = null
     private val mutableUiState = MutableStateFlow(PlaybackUiState())
 
     val uiState = mutableUiState.asStateFlow()
@@ -67,8 +68,8 @@ class PlaybackController(
         )
     }
 
-    fun play(tracks: List<MusicTrack>, startIndex: Int) {
-        val request = PlaybackRequest(tracks, startIndex)
+    fun play(tracks: List<MusicTrack>, startIndex: Int, queueId: String? = null) {
+        val request = PlaybackRequest(tracks, startIndex, queueId)
         val availableController = controller
         if (availableController == null) {
             pendingRequest = request
@@ -129,6 +130,7 @@ class PlaybackController(
         mediaController: MediaController,
         request: PlaybackRequest,
     ) {
+        activeQueueId = request.queueId
         mediaController.setMediaItems(
             request.tracks.map(::mediaItemFromTrack),
             request.startIndex,
@@ -142,6 +144,9 @@ class PlaybackController(
         val availableController = controller ?: return
         mutableUiState.value = PlaybackUiState(
             currentMediaId = availableController.currentMediaItem?.mediaId,
+            currentTrackIndex = availableController.currentMediaItemIndex,
+            trackCount = availableController.mediaItemCount,
+            activeQueueId = activeQueueId,
             isPlaying = availableController.isPlaying,
             positionMillis = availableController.currentPosition.coerceAtLeast(0L),
             durationMillis = availableController.duration.coerceAtLeast(0L),
@@ -179,6 +184,7 @@ class PlaybackController(
     private data class PlaybackRequest(
         val tracks: List<MusicTrack>,
         val startIndex: Int,
+        val queueId: String?,
     )
 
     private companion object {
@@ -192,6 +198,9 @@ class PlaybackController(
 
 data class PlaybackUiState(
     val currentMediaId: String? = null,
+    val currentTrackIndex: Int = 0,
+    val trackCount: Int = 0,
+    val activeQueueId: String? = null,
     val isPlaying: Boolean = false,
     val positionMillis: Long = 0L,
     val durationMillis: Long = 0L,

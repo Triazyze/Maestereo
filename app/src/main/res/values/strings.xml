@@ -32,4 +32,22 @@
     <string name="search_label">Search music</string>
     <string name="search_placeholder">Title, artist, album, folder…</string>
     <string name="search_empty">No matching tracks found.</string>
+    <string name="all_tracks">All</string>
+    <string name="playlists">Playlists</string>
+    <string name="create_playlist">Create playlist</string>
+    <string name="playlists_empty">No playlists yet.</string>
+    <string name="playlist_empty">This playlist has no tracks.</string>
+    <string name="playlist_name">Playlist name</string>
+    <string name="playlist_track_count">%1$d tracks</string>
+    <string name="rename_playlist">Rename playlist</string>
+    <string name="back_to_playlists">Back</string>
+    <string name="add_tracks">Add tracks</string>
+    <string name="remove">Remove</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="create">Create</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="add">Add</string>
+    <string name="queue_position">%1$d / %2$d</string>
 </resources>

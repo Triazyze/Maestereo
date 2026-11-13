@@ -2,7 +2,6 @@ package com.maestereo.musicplayer.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,9 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -28,11 +28,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.maestereo.musicplayer.R
 import com.maestereo.musicplayer.music.model.MusicTrack
+import com.maestereo.musicplayer.music.playback.PlaybackUiState
 import com.maestereo.musicplayer.music.search.SearchNormalizer
 import kotlinx.coroutines.launch
 
@@ -41,6 +43,7 @@ fun MusicTrackList(
     tracks: List<MusicTrack>,
     searchQuery: String,
     searchResults: List<MusicTrack>,
+    playbackUiState: PlaybackUiState,
     onRefresh: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
@@ -51,13 +54,24 @@ fun MusicTrackList(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = pluralStringResource(R.plurals.library_tracks_count, tracks.size, tracks.size),
+                text = if (playbackUiState.trackCount > 0) {
+                    stringResource(
+                        R.string.queue_position,
+                        playbackUiState.currentTrackIndex.coerceAtLeast(0) + 1,
+                        playbackUiState.trackCount,
+                    )
+                } else {
+                    pluralStringResource(R.plurals.library_tracks_count, tracks.size, tracks.size)
+                },
                 modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
             )
-            TextButton(onClick = onRefresh) {
-                Text(text = stringResource(R.string.library_refresh))
+            IconButton(onClick = onRefresh) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_refresh),
+                    contentDescription = stringResource(R.string.library_refresh),
+                )
             }
         }
         MusicSearchBar(

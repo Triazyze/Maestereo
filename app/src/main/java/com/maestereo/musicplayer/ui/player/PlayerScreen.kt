@@ -50,7 +50,7 @@ fun PlayerScreen(
                 contentDescription = stringResource(R.string.back_to_library),
             )
         }
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         if (currentTrack == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(text = stringResource(R.string.no_track_selected))
@@ -58,7 +58,7 @@ fun PlayerScreen(
         } else {
             Column(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Top,
             ) {
                 AlbumArtwork(
                     contentUri = currentTrack.contentUri,

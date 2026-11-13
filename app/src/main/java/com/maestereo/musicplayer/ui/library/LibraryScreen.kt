@@ -9,12 +9,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,26 +32,42 @@ import androidx.compose.ui.unit.dp
 import com.maestereo.musicplayer.R
 import com.maestereo.musicplayer.music.model.MusicTrack
 import com.maestereo.musicplayer.music.playback.PlaybackUiState
+import com.maestereo.musicplayer.music.playlist.Playlist
 import com.maestereo.musicplayer.ui.components.MusicTrackList
 import com.maestereo.musicplayer.ui.player.MiniPlayer
 
 @Composable
 fun LibraryScreen(
     uiState: LibraryUiState,
+    playlists: List<Playlist>,
     playbackUiState: PlaybackUiState,
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onOpenPlayer: () -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
+    onPlayPlaylistTrack: (String, List<MusicTrack>, Int) -> Unit,
     onTogglePlayPause: () -> Unit,
+    onCreatePlaylist: (String) -> Unit,
+    onRenamePlaylist: (String, String) -> Unit,
+    onDeletePlaylist: (String) -> Unit,
+    onAddTracksToPlaylist: (String, Collection<Long>) -> Unit,
+    onRemoveTrackFromPlaylist: (String, Long) -> Unit,
 ) {
+    var selectedPlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
+    var isAddingTracks by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(vertical = 16.dp),
     ) {
-        MenuBar()
+        MenuBar(
+            onNavigateBack = selectedPlaylistId?.let {
+                {
+                    if (isAddingTracks) isAddingTracks = false else selectedPlaylistId = null
+                }
+            },
+        )
         Spacer(modifier = Modifier.height(12.dp))
 
         when (uiState) {
@@ -54,12 +79,27 @@ fun LibraryScreen(
             LibraryUiState.Error -> LibraryContentPadding { ErrorContent(onRefresh) }
             is LibraryUiState.Loaded -> LibraryContent(
                 state = uiState,
+                playlists = playlists,
                 playbackUiState = playbackUiState,
                 onRefresh = onRefresh,
                 onSearchQueryChange = onSearchQueryChange,
                 onOpenPlayer = onOpenPlayer,
                 onPlayTrack = onPlayTrack,
+                onPlayPlaylistTrack = onPlayPlaylistTrack,
                 onTogglePlayPause = onTogglePlayPause,
+                onCreatePlaylist = onCreatePlaylist,
+                onRenamePlaylist = onRenamePlaylist,
+                onDeletePlaylist = onDeletePlaylist,
+                onAddTracksToPlaylist = onAddTracksToPlaylist,
+                onRemoveTrackFromPlaylist = onRemoveTrackFromPlaylist,
+                selectedPlaylistId = selectedPlaylistId,
+                onSelectPlaylist = {
+                    selectedPlaylistId = it
+                    isAddingTracks = false
+                },
+                isAddingTracks = isAddingTracks,
+                onStartAddingTracks = { isAddingTracks = true },
+                onFinishAddingTracks = { isAddingTracks = false },
             )
         }
     }
@@ -73,14 +113,24 @@ private fun LibraryContentPadding(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MenuBar() {
+private fun MenuBar(onNavigateBack: (() -> Unit)?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.End,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onNavigateBack != null) {
+            IconButton(onClick = onNavigateBack) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.back_to_playlists),
+                )
+            }
+        } else {
+            Spacer(modifier = Modifier.width(48.dp).height(48.dp))
+        }
         Icon(
             painter = painterResource(R.drawable.ic_settings),
             contentDescription = null,
@@ -92,14 +142,27 @@ private fun MenuBar() {
 @Composable
 private fun LibraryContent(
     state: LibraryUiState.Loaded,
+    playlists: List<Playlist>,
     playbackUiState: PlaybackUiState,
     onRefresh: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onOpenPlayer: () -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
+    onPlayPlaylistTrack: (String, List<MusicTrack>, Int) -> Unit,
     onTogglePlayPause: () -> Unit,
+    onCreatePlaylist: (String) -> Unit,
+    onRenamePlaylist: (String, String) -> Unit,
+    onDeletePlaylist: (String) -> Unit,
+    onAddTracksToPlaylist: (String, Collection<Long>) -> Unit,
+    onRemoveTrackFromPlaylist: (String, Long) -> Unit,
+    selectedPlaylistId: String?,
+    onSelectPlaylist: (String) -> Unit,
+    isAddingTracks: Boolean,
+    onStartAddingTracks: () -> Unit,
+    onFinishAddingTracks: () -> Unit,
 ) {
     val currentTrack = state.tracks.firstOrNull { it.mediaId.toString() == playbackUiState.currentMediaId }
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(ALL_TRACKS_TAB_INDEX) }
     Column(modifier = Modifier.fillMaxSize()) {
         currentTrack?.let { track ->
             MiniPlayer(
@@ -111,16 +174,51 @@ private fun LibraryContent(
             )
             Spacer(modifier = Modifier.height(16.dp))
         }
-        MusicTrackList(
-            tracks = state.tracks,
-            searchQuery = state.searchQuery,
-            searchResults = state.searchResults,
-            onRefresh = onRefresh,
-            onSearchQueryChange = onSearchQueryChange,
-            onPlayTrack = onPlayTrack,
-        )
+        TabRow(selectedTabIndex = selectedTabIndex) {
+            Tab(
+                selected = selectedTabIndex == ALL_TRACKS_TAB_INDEX,
+                onClick = { selectedTabIndex = ALL_TRACKS_TAB_INDEX },
+                text = { Text(stringResource(R.string.all_tracks)) },
+            )
+            Tab(
+                selected = selectedTabIndex == PLAYLISTS_TAB_INDEX,
+                onClick = { selectedTabIndex = PLAYLISTS_TAB_INDEX },
+                text = { Text(stringResource(R.string.playlists)) },
+            )
+        }
+        if (selectedTabIndex == ALL_TRACKS_TAB_INDEX) {
+            MusicTrackList(
+                tracks = state.tracks,
+                searchQuery = state.searchQuery,
+                searchResults = state.searchResults,
+                playbackUiState = playbackUiState,
+                onRefresh = onRefresh,
+                onSearchQueryChange = onSearchQueryChange,
+                onPlayTrack = onPlayTrack,
+            )
+        } else {
+            PlaylistsScreen(
+                tracks = state.tracks,
+                playlists = playlists,
+                onPlayPlaylistTrack = onPlayPlaylistTrack,
+                playbackUiState = playbackUiState,
+                onCreatePlaylist = onCreatePlaylist,
+                onRenamePlaylist = onRenamePlaylist,
+                onDeletePlaylist = onDeletePlaylist,
+                onAddTracksToPlaylist = onAddTracksToPlaylist,
+                onRemoveTrackFromPlaylist = onRemoveTrackFromPlaylist,
+                selectedPlaylistId = selectedPlaylistId,
+                onSelectPlaylist = onSelectPlaylist,
+                isAddingTracks = isAddingTracks,
+                onStartAddingTracks = onStartAddingTracks,
+                onFinishAddingTracks = onFinishAddingTracks,
+            )
+        }
     }
 }
+
+private const val ALL_TRACKS_TAB_INDEX = 0
+private const val PLAYLISTS_TAB_INDEX = 1
 
 @Composable
 private fun PermissionContent(onRequestPermission: () -> Unit) {
