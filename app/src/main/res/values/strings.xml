@@ -18,6 +18,9 @@
     <string name="unknown_artist">Unknown artist</string>
     <string name="back_to_library">Back to library</string>
     <string name="no_track_selected">No track is currently selected.</string>
+    <string name="no_music_playing">No music playing</string>
+    <string name="play_random_hint">Press play for a random song</string>
+    <string name="play_random">Play a random song</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="previous">Previous</string>

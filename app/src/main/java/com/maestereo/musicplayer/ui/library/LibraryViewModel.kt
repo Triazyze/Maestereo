@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 class LibraryViewModel(
     applicationContext: Context,
@@ -86,6 +87,12 @@ class LibraryViewModel(
 
     fun playTrack(tracks: List<MusicTrack>, startIndex: Int) {
         playbackController.play(tracks, startIndex)
+    }
+
+    fun playRandomTrack(tracks: List<MusicTrack>) {
+        if (tracks.isNotEmpty()) {
+            playbackController.play(tracks, Random.nextInt(tracks.size))
+        }
     }
 
     fun playPlaylistTrack(

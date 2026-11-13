@@ -89,6 +89,7 @@ private fun MaestereoApp() {
             onSearchQueryChange = viewModel::updateSearchQuery,
             onOpenPlayer = { isPlayerScreenVisible = true },
             onPlayTrack = viewModel::playTrack,
+            onPlayRandom = viewModel::playRandomTrack,
             onPlayPlaylistTrack = viewModel::playPlaylistTrack,
             onTogglePlayPause = viewModel::togglePlayPause,
             onCreatePlaylist = viewModel::createPlaylist,

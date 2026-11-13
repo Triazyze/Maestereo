@@ -1,6 +1,7 @@
 package com.maestereo.musicplayer.ui.player
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,48 +26,70 @@ import com.maestereo.musicplayer.music.playback.PlaybackUiState
 
 @Composable
 fun MiniPlayer(
-    track: MusicTrack,
+    track: MusicTrack?,
     playbackUiState: PlaybackUiState,
     onOpenPlayer: () -> Unit,
     onTogglePlayPause: () -> Unit,
+    onPlayRandom: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpenPlayer),
+            .then(
+                if (track != null) Modifier.clickable(onClick = onOpenPlayer) else Modifier,
+            ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AlbumArtwork(
-                contentUri = track.contentUri,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(modifier = Modifier.size(12.dp))
+            if (track != null) {
+                AlbumArtwork(
+                    contentUri = track.contentUri,
+                    modifier = Modifier.size(40.dp),
+                )
+            } else {
+                Box(
+                    modifier = Modifier.size(40.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_music_note),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.size(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = track.title,
+                    text = track?.title ?: stringResource(R.string.no_music_playing),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1,
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = track.artist ?: stringResource(R.string.unknown_artist),
+                    text = track?.artist ?: stringResource(R.string.play_random_hint),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     maxLines = 1,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            IconButton(onClick = onTogglePlayPause) {
+            IconButton(onClick = if (track == null) onPlayRandom else onTogglePlayPause) {
                 Icon(
                     painter = painterResource(
-                        if (playbackUiState.isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                        if (track != null && playbackUiState.isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
                     ),
                     contentDescription = stringResource(
-                        if (playbackUiState.isPlaying) R.string.pause else R.string.play,
+                        if (track == null) {
+                            R.string.play_random
+                        } else if (playbackUiState.isPlaying) {
+                            R.string.pause
+                        } else {
+                            R.string.play
+                        },
                     ),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
