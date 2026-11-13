@@ -40,16 +40,18 @@ fun LibraryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(vertical = 16.dp),
     ) {
         MenuBar()
         Spacer(modifier = Modifier.height(12.dp))
 
         when (uiState) {
-            LibraryUiState.PermissionRequired -> PermissionContent(onRequestPermission)
-            LibraryUiState.Loading -> LoadingContent()
-            LibraryUiState.Empty -> EmptyLibraryContent(onRefresh)
-            LibraryUiState.Error -> ErrorContent(onRefresh)
+            LibraryUiState.PermissionRequired -> LibraryContentPadding {
+                PermissionContent(onRequestPermission)
+            }
+            LibraryUiState.Loading -> LibraryContentPadding { LoadingContent() }
+            LibraryUiState.Empty -> LibraryContentPadding { EmptyLibraryContent(onRefresh) }
+            LibraryUiState.Error -> LibraryContentPadding { ErrorContent(onRefresh) }
             is LibraryUiState.Loaded -> LibraryContent(
                 state = uiState,
                 playbackUiState = playbackUiState,
@@ -64,9 +66,18 @@ fun LibraryScreen(
 }
 
 @Composable
+private fun LibraryContentPadding(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+        content()
+    }
+}
+
+@Composable
 private fun MenuBar() {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -96,6 +107,7 @@ private fun LibraryContent(
                 playbackUiState = playbackUiState,
                 onOpenPlayer = onOpenPlayer,
                 onTogglePlayPause = onTogglePlayPause,
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
             Spacer(modifier = Modifier.height(16.dp))
         }

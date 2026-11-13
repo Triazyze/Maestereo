@@ -29,9 +29,10 @@ fun MiniPlayer(
     playbackUiState: PlaybackUiState,
     onOpenPlayer: () -> Unit,
     onTogglePlayPause: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenPlayer),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),

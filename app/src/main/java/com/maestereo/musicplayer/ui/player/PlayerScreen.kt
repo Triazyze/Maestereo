@@ -18,6 +18,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -67,10 +68,17 @@ fun PlayerScreen(
                         .align(Alignment.CenterHorizontally),
                 )
                 Spacer(modifier = Modifier.height(28.dp))
-                Text(text = currentTrack.title, style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    text = currentTrack.title,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.headlineMedium,
+                )
                 Text(
                     text = currentTrack.artist ?: stringResource(R.string.unknown_artist),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
                 )
                 displayFolderPath(currentTrack.relativeFolderPath)?.let { folderPath ->
@@ -110,11 +118,6 @@ private fun displayFolderPath(relativeFolderPath: String): String? {
         .split('/')
         .map(String::trim)
         .filter(String::isNotEmpty)
-        .dropWhile { segment ->
-            segment.equals("music", ignoreCase = true) ||
-                segment.equals("audio", ignoreCase = true) ||
-                segment.equals("internal storage", ignoreCase = true) ||
-                segment.equals("sd card", ignoreCase = true)
-        }
+        .takeLast(3)
     return segments.joinToString(separator = " / ").takeIf(String::isNotEmpty)
 }

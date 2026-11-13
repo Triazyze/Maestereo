@@ -17,6 +17,10 @@ class PlaybackController(
     context: Context,
 ) {
     private val controllerFuture: ListenableFuture<MediaController>
+    private val playbackPreferences = context.getSharedPreferences(
+        PREFERENCES_NAME,
+        Context.MODE_PRIVATE,
+    )
     private var controller: MediaController? = null
     private var pendingRequest: PlaybackRequest? = null
     private val mutableUiState = MutableStateFlow(PlaybackUiState())
@@ -51,6 +55,7 @@ class PlaybackController(
             {
                 controller = runCatching { controllerFuture.get() }.getOrNull()?.also {
                     it.addListener(playerListener)
+                    restorePlaybackPreferences(it)
                 }
                 publishState()
                 pendingRequest?.let { request ->
@@ -98,17 +103,21 @@ class PlaybackController(
 
     fun toggleShuffle() {
         controller?.let { availableController ->
-            availableController.shuffleModeEnabled = !availableController.shuffleModeEnabled
+            val shuffleEnabled = !availableController.shuffleModeEnabled
+            playbackPreferences.edit().putBoolean(SHUFFLE_ENABLED_KEY, shuffleEnabled).apply()
+            availableController.shuffleModeEnabled = shuffleEnabled
         }
     }
 
     fun cycleRepeatMode() {
         controller?.let { availableController ->
-            availableController.repeatMode = when (availableController.repeatMode) {
+            val repeatMode = when (availableController.repeatMode) {
                 Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
                 Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
                 else -> Player.REPEAT_MODE_OFF
             }
+            playbackPreferences.edit().putInt(REPEAT_MODE_KEY, repeatMode).apply()
+            availableController.repeatMode = repeatMode
         }
     }
 
@@ -143,6 +152,14 @@ class PlaybackController(
         )
     }
 
+    private fun restorePlaybackPreferences(mediaController: MediaController) {
+        mediaController.shuffleModeEnabled = playbackPreferences.getBoolean(SHUFFLE_ENABLED_KEY, false)
+        mediaController.repeatMode = playbackPreferences.getInt(
+            REPEAT_MODE_KEY,
+            Player.REPEAT_MODE_OFF,
+        )
+    }
+
     private fun mediaItemFromTrack(track: MusicTrack): MediaItem {
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
@@ -166,6 +183,10 @@ class PlaybackController(
 
     private companion object {
         val DIRECT_EXECUTOR = Executor { command -> command.run() }
+
+        const val PREFERENCES_NAME = "playback_preferences"
+        const val SHUFFLE_ENABLED_KEY = "shuffle_enabled"
+        const val REPEAT_MODE_KEY = "repeat_mode"
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,7 +46,10 @@ fun MusicTrackList(
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.padding(horizontal = CONTENT_HORIZONTAL_PADDING),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = pluralStringResource(R.plurals.library_tracks_count, tracks.size, tracks.size),
                 modifier = Modifier.weight(1f),
@@ -56,7 +60,11 @@ fun MusicTrackList(
                 Text(text = stringResource(R.string.library_refresh))
             }
         }
-        MusicSearchBar(query = searchQuery, onQueryChange = onSearchQueryChange)
+        MusicSearchBar(
+            query = searchQuery,
+            onQueryChange = onSearchQueryChange,
+            modifier = Modifier.padding(horizontal = CONTENT_HORIZONTAL_PADDING),
+        )
         Spacer(modifier = Modifier.height(12.dp))
         if (searchResults.isEmpty()) {
             SearchEmptyContent()
@@ -89,7 +97,11 @@ private fun TrackResults(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(end = ALPHABETICAL_INDEX_WIDTH, bottom = 12.dp),
+            contentPadding = PaddingValues(
+                start = CONTENT_HORIZONTAL_PADDING,
+                end = CONTENT_HORIZONTAL_PADDING + ALPHABETICAL_INDEX_WIDTH,
+                bottom = 12.dp,
+            ),
         ) {
             itemsIndexed(tracks, key = { _, track -> track.mediaId }) { index, track ->
                 MusicTrackListItem(
@@ -104,7 +116,7 @@ private fun TrackResults(
                 onJumpToTrack = { trackIndex ->
                     coroutineScope.launch { listState.scrollToItem(trackIndex) }
                 },
-                modifier = Modifier.align(Alignment.CenterEnd),
+                modifier = Modifier.align(Alignment.TopEnd),
             )
         }
     }
@@ -120,6 +132,7 @@ private fun AlphabeticalIndex(
     Column(
         modifier = modifier
             .width(ALPHABETICAL_INDEX_WIDTH)
+            .fillMaxHeight()
             .pointerInput(targets) {
                 detectVerticalDragGestures { change, _ ->
                     val letterIndex = (change.position.y / size.height * letters.size)
@@ -132,18 +145,23 @@ private fun AlphabeticalIndex(
     ) {
         letters.forEach { letter ->
             val target = targets[letter]
-            Text(
-                text = letter.toString(),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .clickable(enabled = target != null) { onJumpToTrack(target!!) },
-                color = if (target == null) {
-                    MaterialTheme.colorScheme.outlineVariant
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-                style = MaterialTheme.typography.labelSmall,
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = letter.toString(),
+                    color = if (target == null) {
+                        MaterialTheme.colorScheme.outlineVariant
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
         }
     }
 }
@@ -211,3 +229,4 @@ private fun alphabeticalGroup(title: String): Char {
 }
 
 private val ALPHABETICAL_INDEX_WIDTH = 28.dp
+private val CONTENT_HORIZONTAL_PADDING = 20.dp
