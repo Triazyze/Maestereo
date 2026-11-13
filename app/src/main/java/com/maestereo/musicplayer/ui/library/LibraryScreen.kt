@@ -77,11 +77,17 @@ fun LibraryScreen(
             LibraryUiState.PermissionRequired -> LibraryContentPadding {
                 PermissionContent(onRequestPermission)
             }
-            LibraryUiState.Loading -> LibraryContentPadding { LoadingContent() }
             LibraryUiState.Empty -> LibraryContentPadding { EmptyLibraryContent(onRefresh) }
             LibraryUiState.Error -> LibraryContentPadding { ErrorContent(onRefresh) }
-            is LibraryUiState.Loaded -> LibraryContent(
-                state = uiState,
+            LibraryUiState.Loading,
+            is LibraryUiState.Loaded -> {
+                val loadedState = uiState as? LibraryUiState.Loaded
+                LibraryContent(
+                tracks = loadedState?.tracks.orEmpty(),
+                searchQuery = loadedState?.searchQuery.orEmpty(),
+                searchResults = loadedState?.searchResults.orEmpty(),
+                isLibraryLoading = uiState == LibraryUiState.Loading,
+                isRefreshing = loadedState?.isRefreshing == true,
                 playlists = playlists,
                 playbackUiState = playbackUiState,
                 onRefresh = onRefresh,
@@ -105,6 +111,7 @@ fun LibraryScreen(
                 onStartAddingTracks = { isAddingTracks = true },
                 onFinishAddingTracks = { isAddingTracks = false },
             )
+            }
         }
     }
 }
@@ -146,7 +153,11 @@ private fun MenuBar(onNavigateBack: (() -> Unit)?) {
 
 @Composable
 private fun LibraryContent(
-    state: LibraryUiState.Loaded,
+    tracks: List<MusicTrack>,
+    searchQuery: String,
+    searchResults: List<MusicTrack>,
+    isLibraryLoading: Boolean,
+    isRefreshing: Boolean,
     playlists: List<Playlist>,
     playbackUiState: PlaybackUiState,
     onRefresh: () -> Unit,
@@ -167,7 +178,7 @@ private fun LibraryContent(
     onStartAddingTracks: () -> Unit,
     onFinishAddingTracks: () -> Unit,
 ) {
-    val currentTrack = state.tracks.firstOrNull { it.mediaId.toString() == playbackUiState.currentMediaId }
+    val currentTrack = tracks.firstOrNull { it.mediaId.toString() == playbackUiState.currentMediaId }
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(ALL_TRACKS_TAB_INDEX) }
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = selectedTabIndex) {
@@ -185,17 +196,19 @@ private fun LibraryContent(
         Box(modifier = Modifier.weight(1f)) {
             if (selectedTabIndex == ALL_TRACKS_TAB_INDEX) {
                 MusicTrackList(
-                    tracks = state.tracks,
-                    searchQuery = state.searchQuery,
-                    searchResults = state.searchResults,
+                    tracks = tracks,
+                    searchQuery = searchQuery,
+                    searchResults = searchResults,
                     playbackUiState = playbackUiState,
+                    isLibraryLoading = isLibraryLoading,
+                    isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
                     onSearchQueryChange = onSearchQueryChange,
                     onPlayTrack = onPlayTrack,
                 )
             } else {
                 PlaylistsScreen(
-                    tracks = state.tracks,
+                    tracks = tracks,
                     playlists = playlists,
                     onPlayPlaylistTrack = onPlayPlaylistTrack,
                     playbackUiState = playbackUiState,
@@ -218,7 +231,7 @@ private fun LibraryContent(
             playbackUiState = playbackUiState,
             onOpenPlayer = onOpenPlayer,
             onTogglePlayPause = onTogglePlayPause,
-            onPlayRandom = { onPlayRandom(state.tracks) },
+            onPlayRandom = { onPlayRandom(tracks) },
             modifier = Modifier.padding(horizontal = 20.dp),
         )
     }
@@ -237,20 +250,6 @@ private fun PermissionContent(onRequestPermission: () -> Unit) {
         Text(text = stringResource(R.string.library_permission_message))
         Button(onClick = onRequestPermission) {
             Text(text = stringResource(R.string.library_permission_action))
-        }
-    }
-}
-
-@Composable
-private fun LoadingContent() {
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator()
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(text = stringResource(R.string.library_loading))
         }
     }
 }

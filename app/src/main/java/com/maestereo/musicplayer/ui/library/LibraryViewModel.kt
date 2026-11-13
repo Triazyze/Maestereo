@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.maestereo.musicplayer.music.library.MusicLibraryCache
 import com.maestereo.musicplayer.music.library.MusicScanner
 import com.maestereo.musicplayer.music.model.MusicTrack
 import com.maestereo.musicplayer.music.playback.PlaybackController
@@ -24,12 +25,14 @@ class LibraryViewModel(
     applicationContext: Context,
 ) : ViewModel() {
     private val scanner = MusicScanner(applicationContext.contentResolver)
+    private val libraryCache = MusicLibraryCache(applicationContext)
     private val playbackController = PlaybackController(applicationContext)
     private val playlistStore = PlaylistStore(applicationContext)
     private val searchEngine = MusicSearchEngine()
-    private val mutableUiState = MutableStateFlow<LibraryUiState>(LibraryUiState.PermissionRequired)
+    private val mutableUiState = MutableStateFlow<LibraryUiState>(LibraryUiState.Loading)
     private val mutablePlaylists = MutableStateFlow(playlistStore.load())
     private var searchIndex: MusicSearchEngine.MusicSearchIndex? = null
+    private var libraryJob: Job? = null
     private var searchJob: Job? = null
 
     val uiState = mutableUiState.asStateFlow()
@@ -46,21 +49,38 @@ class LibraryViewModel(
     }
 
     fun loadLibrary() {
-        viewModelScope.launch {
+        if (libraryJob?.isActive == true) return
+        libraryJob = viewModelScope.launch {
             mutableUiState.value = LibraryUiState.Loading
             mutableUiState.value = try {
-                val tracks = scanner.scan()
-                if (tracks.isEmpty()) {
-                    searchIndex = null
-                    LibraryUiState.Empty
+                if (libraryCache.hasCachedLibrary()) {
+                    libraryState(libraryCache.loadTracks())
                 } else {
-                    searchIndex = withContext(Dispatchers.Default) { searchEngine.createIndex(tracks) }
-                    LibraryUiState.Loaded(tracks)
+                    scanAndCacheLibrary()
                 }
             } catch (_: SecurityException) {
                 LibraryUiState.PermissionRequired
             } catch (_: Exception) {
                 LibraryUiState.Error
+            }
+        }
+    }
+
+    fun refreshLibrary() {
+        if (libraryJob?.isActive == true) return
+        libraryJob = viewModelScope.launch {
+            val loadedState = mutableUiState.value as? LibraryUiState.Loaded
+            if (loadedState == null) {
+                mutableUiState.value = LibraryUiState.Loading
+            } else {
+                mutableUiState.value = loadedState.copy(isRefreshing = true)
+            }
+            mutableUiState.value = try {
+                scanAndCacheLibrary()
+            } catch (_: SecurityException) {
+                loadedState?.copy(isRefreshing = false) ?: LibraryUiState.PermissionRequired
+            } catch (_: Exception) {
+                loadedState?.copy(isRefreshing = false) ?: LibraryUiState.Error
             }
         }
     }
@@ -143,10 +163,26 @@ class LibraryViewModel(
     }
 
     override fun onCleared() {
+        libraryJob?.cancel()
         searchJob?.cancel()
         playbackController.release()
         super.onCleared()
     }
+
+    private suspend fun scanAndCacheLibrary(): LibraryUiState {
+        val tracks = scanner.scan()
+        libraryCache.replaceTracks(tracks)
+        return libraryState(tracks)
+    }
+
+    private suspend fun libraryState(tracks: List<MusicTrack>): LibraryUiState =
+        if (tracks.isEmpty()) {
+            searchIndex = null
+            LibraryUiState.Empty
+        } else {
+            searchIndex = withContext(Dispatchers.Default) { searchEngine.createIndex(tracks) }
+            LibraryUiState.Loaded(tracks)
+        }
 
     class Factory(
         private val applicationContext: Context,
@@ -175,5 +211,6 @@ sealed interface LibraryUiState {
         val tracks: List<MusicTrack>,
         val searchQuery: String = "",
         val searchResults: List<MusicTrack> = tracks,
+        val isRefreshing: Boolean = false,
     ) : LibraryUiState
 }

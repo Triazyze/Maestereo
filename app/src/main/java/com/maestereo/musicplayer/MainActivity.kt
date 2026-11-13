@@ -59,7 +59,11 @@ private fun MaestereoApp() {
     }
 
     LaunchedEffect(hasAudioPermission) {
-        if (hasAudioPermission) viewModel.loadLibrary()
+        if (hasAudioPermission) {
+            viewModel.loadLibrary()
+        } else {
+            viewModel.onPermissionDenied()
+        }
     }
 
     BackHandler(enabled = isPlayerScreenVisible) {
@@ -85,7 +89,7 @@ private fun MaestereoApp() {
             playlists = playlists,
             playbackUiState = playbackUiState,
             onRequestPermission = { permissionLauncher.launch(audioPermission()) },
-            onRefresh = viewModel::loadLibrary,
+            onRefresh = viewModel::refreshLibrary,
             onSearchQueryChange = viewModel::updateSearchQuery,
             onOpenPlayer = { isPlayerScreenVisible = true },
             onPlayTrack = viewModel::playTrack,

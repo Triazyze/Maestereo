@@ -12,6 +12,7 @@ import com.maestereo.musicplayer.R
 fun MusicSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     OutlinedTextField(
@@ -21,5 +22,6 @@ fun MusicSearchBar(
         label = { Text(text = stringResource(R.string.search_label)) },
         placeholder = { Text(text = stringResource(R.string.search_placeholder)) },
         singleLine = true,
+        enabled = enabled,
     )
 }

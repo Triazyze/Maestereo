@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +46,8 @@ fun MusicTrackList(
     searchQuery: String,
     searchResults: List<MusicTrack>,
     playbackUiState: PlaybackUiState,
+    isLibraryLoading: Boolean,
+    isRefreshing: Boolean,
     onRefresh: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
@@ -67,20 +71,30 @@ fun MusicTrackList(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
             )
-            IconButton(onClick = onRefresh) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_refresh),
-                    contentDescription = stringResource(R.string.library_refresh),
-                )
+            IconButton(onClick = onRefresh, enabled = !isLibraryLoading && !isRefreshing) {
+                if (isRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_refresh),
+                        contentDescription = stringResource(R.string.library_refresh),
+                    )
+                }
             }
         }
         MusicSearchBar(
             query = searchQuery,
             onQueryChange = onSearchQueryChange,
+            enabled = !isLibraryLoading,
             modifier = Modifier.padding(horizontal = CONTENT_HORIZONTAL_PADDING),
         )
         Spacer(modifier = Modifier.height(12.dp))
-        if (searchResults.isEmpty()) {
+        if (isLibraryLoading) {
+            LoadingResults()
+        } else if (searchResults.isEmpty()) {
             SearchEmptyContent()
         } else {
             TrackResults(
@@ -88,6 +102,23 @@ fun MusicTrackList(
                 searchQuery = searchQuery,
                 onPlayTrack = onPlayTrack,
                 modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadingResults() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator()
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.library_loading),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
