@@ -43,7 +43,10 @@
     <string name="active_search_placeholder">Try a title or artist</string>
     <string name="active_search_action">Play best match</string>
     <string name="active_search_working">Finding best matchâ€¦</string>
-    <string name="active_search_no_match">No matching track was found.</string>
+    <string name="active_search_random_fallback">No confident match. Playing a random track.</string>
+    <string name="active_search_matches">Best matches</string>
+    <string name="active_search_best_match">Best match</string>
+    <string name="active_search_score">%1$d%%</string>
     <string name="playlists">Playlists</string>
     <string name="create_playlist">Create playlist</string>
     <string name="playlists_empty">No playlists yet.</string>

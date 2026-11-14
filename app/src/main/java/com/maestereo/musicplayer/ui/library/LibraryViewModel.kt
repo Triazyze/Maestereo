@@ -120,21 +120,44 @@ class LibraryViewModel(
             isSubmitting = true,
         )
         viewModelScope.launch {
-            val matches = withContext(Dispatchers.Default) {
-                searchIndex?.search(query).orEmpty()
+            val rankedMatches = withContext(Dispatchers.Default) {
+                val directMatches = searchIndex?.rankedMatches(query).orEmpty()
+                if (directMatches.isNotEmpty()) directMatches else searchIndex?.fuzzyMatches(query).orEmpty()
             }
             val currentState = mutableActiveSearchUiState.value
             if (currentState.query != query) return@launch
 
-            if (matches.isEmpty()) {
-                mutableActiveSearchUiState.value = ActiveSearchUiState(query = query, noMatch = true)
+            val bestMatch = rankedMatches.firstOrNull()
+            val suggestions = rankedMatches.take(MAXIMUM_ACTIVE_SEARCH_SUGGESTIONS)
+            val randomTrack = (mutableUiState.value as? LibraryUiState.Loaded)
+                ?.tracks
+                ?.randomOrNull()
+            if (bestMatch == null || bestMatch.score < MINIMUM_ACTIVE_SEARCH_SCORE) {
+                randomTrack?.let { track ->
+                    playbackController.play(
+                        tracks = listOf(track),
+                        startIndex = 0,
+                        queueId = ACTIVE_SEARCH_QUEUE_ID,
+                    )
+                }
+                mutableActiveSearchUiState.value = ActiveSearchUiState(
+                    query = query,
+                    suggestions = suggestions,
+                    isRandomFallback = randomTrack != null,
+                )
             } else {
+                val topMatches = rankedMatches.takeWhile {
+                    it.rankingScore == bestMatch.rankingScore
+                }
                 playbackController.play(
-                    tracks = listOf(matches.first()),
+                    tracks = listOf(topMatches.random().track),
                     startIndex = 0,
                     queueId = ACTIVE_SEARCH_QUEUE_ID,
                 )
-                mutableActiveSearchUiState.value = ActiveSearchUiState(query = query)
+                mutableActiveSearchUiState.value = ActiveSearchUiState(
+                    query = query,
+                    suggestions = suggestions,
+                )
             }
         }
     }
@@ -234,6 +257,8 @@ class LibraryViewModel(
         const val PROGRESS_UPDATE_INTERVAL_MILLIS = 500L
         const val SEARCH_DEBOUNCE_MILLIS = 200L
         const val ACTIVE_SEARCH_QUEUE_ID = "active-search"
+        const val MINIMUM_ACTIVE_SEARCH_SCORE = 50
+        const val MAXIMUM_ACTIVE_SEARCH_SUGGESTIONS = 3
     }
 }
 
@@ -253,5 +278,6 @@ sealed interface LibraryUiState {
 data class ActiveSearchUiState(
     val query: String = "",
     val isSubmitting: Boolean = false,
-    val noMatch: Boolean = false,
+    val suggestions: List<MusicSearchEngine.SearchResult> = emptyList(),
+    val isRandomFallback: Boolean = false,
 )

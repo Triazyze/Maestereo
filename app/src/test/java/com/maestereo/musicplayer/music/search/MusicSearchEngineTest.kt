@@ -132,6 +132,42 @@ class MusicSearchEngineTest {
         )
     }
 
+    @Test
+    fun rankedMatchesGiveEqualArtistMatchesTheSameTopScore() {
+        val firstTrack = track(
+            mediaId = 1L,
+            title = "One",
+            filename = "One.mp3",
+            artist = "Metallica",
+        )
+        val secondTrack = track(
+            mediaId = 2L,
+            title = "Fade to Black",
+            filename = "Fade to Black.mp3",
+            artist = "Metallica",
+        )
+
+        val matches = searchEngine.createIndex(listOf(firstTrack, secondTrack)).rankedMatches("metallica")
+
+        assertEquals(2, matches.size)
+        assertEquals(matches[0].rankingScore, matches[1].rankingScore)
+        assertTrue(matches[0].score >= 50)
+    }
+
+    @Test
+    fun fuzzyMatchesHandleTyposAndMissingSpaces() {
+        val track = track(
+            title = "The Last Stand",
+            filename = "The Last Stand.mp3",
+            artist = "Sabaton",
+        )
+        val index = searchEngine.createIndex(listOf(track))
+
+        assertEquals(track, index.fuzzyMatches("thelaststand").first().track)
+        assertEquals(track, index.fuzzyMatches("sabatno").first().track)
+        assertTrue(index.fuzzyMatches("sabatno").first().score >= 50)
+    }
+
     private fun track(
         mediaId: Long = 1L,
         title: String,
