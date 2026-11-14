@@ -16,6 +16,29 @@ class MusicSearchEngineTest {
     }
 
     @Test
+    fun searchRemovesPunctuationWithoutSplittingWords() {
+        val abbreviatedTitle = track(
+            mediaId = 1L,
+            title = "U.N. Owen Was Her",
+            filename = "U.N. Owen Was Her.mp3",
+        )
+        val symbolWithinWord = track(
+            mediaId = 2L,
+            title = "Ces@r",
+            filename = "Ces@r.mp3",
+        )
+        val commaSeparatedWords = track(
+            mediaId = 3L,
+            title = "Morte,Umbre",
+            filename = "Morte,Umbre.mp3",
+        )
+
+        assertEquals(listOf(abbreviatedTitle), searchEngine.search(listOf(abbreviatedTitle), "un owen"))
+        assertEquals(listOf(symbolWithinWord), searchEngine.search(listOf(symbolWithinWord), "cesr"))
+        assertEquals(listOf(commaSeparatedWords), searchEngine.search(listOf(commaSeparatedWords), "morte umbre"))
+    }
+
+    @Test
     fun searchFindsTracksThroughEveryFolderSegment() {
         val track = track(
             title = "Far Horizons",

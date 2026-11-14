@@ -57,7 +57,7 @@ class MusicScanner(
                         ),
                     )
                 }
-            }
+            }.sortedWith(musicTrackComparator)
         }.orEmpty()
     }
 

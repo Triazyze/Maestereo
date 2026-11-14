@@ -36,15 +36,19 @@ import com.maestereo.musicplayer.music.playback.PlaybackUiState
 import com.maestereo.musicplayer.music.playlist.Playlist
 import com.maestereo.musicplayer.ui.components.MusicTrackList
 import com.maestereo.musicplayer.ui.player.MiniPlayer
+import com.maestereo.musicplayer.ui.search.ActiveSearchScreen
 
 @Composable
 fun LibraryScreen(
     uiState: LibraryUiState,
     playlists: List<Playlist>,
+    activeSearchUiState: ActiveSearchUiState,
     playbackUiState: PlaybackUiState,
     onRequestPermission: () -> Unit,
     onRefresh: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    onActiveSearchQueryChange: (String) -> Unit,
+    onActiveSearchSubmit: () -> Unit,
     onOpenPlayer: () -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
     onPlayRandom: (List<MusicTrack>) -> Unit,
@@ -89,9 +93,12 @@ fun LibraryScreen(
                 isLibraryLoading = uiState == LibraryUiState.Loading,
                 isRefreshing = loadedState?.isRefreshing == true,
                 playlists = playlists,
+                activeSearchUiState = activeSearchUiState,
                 playbackUiState = playbackUiState,
                 onRefresh = onRefresh,
                 onSearchQueryChange = onSearchQueryChange,
+                onActiveSearchQueryChange = onActiveSearchQueryChange,
+                onActiveSearchSubmit = onActiveSearchSubmit,
                 onOpenPlayer = onOpenPlayer,
                 onPlayTrack = onPlayTrack,
                 onPlayRandom = onPlayRandom,
@@ -159,9 +166,12 @@ private fun LibraryContent(
     isLibraryLoading: Boolean,
     isRefreshing: Boolean,
     playlists: List<Playlist>,
+    activeSearchUiState: ActiveSearchUiState,
     playbackUiState: PlaybackUiState,
     onRefresh: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    onActiveSearchQueryChange: (String) -> Unit,
+    onActiveSearchSubmit: () -> Unit,
     onOpenPlayer: () -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
     onPlayRandom: (List<MusicTrack>) -> Unit,
@@ -179,9 +189,14 @@ private fun LibraryContent(
     onFinishAddingTracks: () -> Unit,
 ) {
     val currentTrack = tracks.firstOrNull { it.mediaId.toString() == playbackUiState.currentMediaId }
-    var selectedTabIndex by rememberSaveable { mutableIntStateOf(ALL_TRACKS_TAB_INDEX) }
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(ACTIVE_SEARCH_TAB_INDEX) }
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = selectedTabIndex) {
+            Tab(
+                selected = selectedTabIndex == ACTIVE_SEARCH_TAB_INDEX,
+                onClick = { selectedTabIndex = ACTIVE_SEARCH_TAB_INDEX },
+                text = { Text(stringResource(R.string.active_search_tab)) },
+            )
             Tab(
                 selected = selectedTabIndex == ALL_TRACKS_TAB_INDEX,
                 onClick = { selectedTabIndex = ALL_TRACKS_TAB_INDEX },
@@ -194,7 +209,14 @@ private fun LibraryContent(
             )
         }
         Box(modifier = Modifier.weight(1f)) {
-            if (selectedTabIndex == ALL_TRACKS_TAB_INDEX) {
+            when (selectedTabIndex) {
+                ACTIVE_SEARCH_TAB_INDEX -> ActiveSearchScreen(
+                    uiState = activeSearchUiState,
+                    isLibraryLoading = isLibraryLoading,
+                    onQueryChange = onActiveSearchQueryChange,
+                    onSubmit = onActiveSearchSubmit,
+                )
+                ALL_TRACKS_TAB_INDEX -> {
                 MusicTrackList(
                     tracks = tracks,
                     searchQuery = searchQuery,
@@ -206,7 +228,8 @@ private fun LibraryContent(
                     onSearchQueryChange = onSearchQueryChange,
                     onPlayTrack = onPlayTrack,
                 )
-            } else {
+                }
+                else -> {
                 PlaylistsScreen(
                     tracks = tracks,
                     playlists = playlists,
@@ -223,6 +246,7 @@ private fun LibraryContent(
                     onStartAddingTracks = onStartAddingTracks,
                     onFinishAddingTracks = onFinishAddingTracks,
                 )
+                }
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -237,8 +261,9 @@ private fun LibraryContent(
     }
 }
 
-private const val ALL_TRACKS_TAB_INDEX = 0
-private const val PLAYLISTS_TAB_INDEX = 1
+private const val ACTIVE_SEARCH_TAB_INDEX = 0
+private const val ALL_TRACKS_TAB_INDEX = 1
+private const val PLAYLISTS_TAB_INDEX = 2
 
 @Composable
 private fun PermissionContent(onRequestPermission: () -> Unit) {

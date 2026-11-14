@@ -8,11 +8,11 @@ object SearchNormalizer {
         Normalizer.normalize(value, Normalizer.Form.NFD)
             .replace(COMBINING_MARKS, "")
             .lowercase(Locale.ROOT)
-            .replace(NON_LETTER_OR_DIGIT, " ")
+            .replace(PUNCTUATION, "")
             .trim()
             .replace(WHITESPACE, " ")
 
     private val COMBINING_MARKS = Regex("\\p{M}+")
-    private val NON_LETTER_OR_DIGIT = Regex("[^\\p{L}\\p{N}]+")
+    private val PUNCTUATION = Regex("[^\\p{L}\\p{N}\\s]+")
     private val WHITESPACE = Regex("\\s+")
 }

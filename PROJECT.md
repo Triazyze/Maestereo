@@ -83,7 +83,11 @@ The player is a **regular Android media application**, not a Bluetooth manager. 
 
 - Provide a **user-triggered microphone button** in the app when voice recognition is implemented.
 - Convert the spoken command to text, then interpret it with an on-device SLM and execute it against real available music sources.
-- Favor short commands and direct actions, with concise error feedback. An always-listening microphone, wake word, automatic car detection, and Android Auto are **not prerequisites**.
+- Favor short commands and direct actions, with concise error feedback.
+- A future optional **Voice mode** may listen for a Maestereo-specific wake word while the app is already running. The user must explicitly enable this mode from a visible Maestereo screen; it is not a system-wide assistant trigger.
+- When Voice mode is enabled, use a microphone foreground service with a persistent notification so listening can continue while the device is locked, the screen is off, or another app is visible. The user must be able to stop the mode from the app or notification.
+- Voice mode must not attempt to launch or revive Maestereo after force-stop, process termination, reboot, or when the service is not already active. Battery optimizations and device-specific background limits can still end listening.
+- Sherpa-ONNX is the preferred candidate to evaluate for on-device keyword spotting, VAD, and speech recognition. Its model size, latency, battery use, and Android compatibility must be validated before adoption.
 - Keep the app useful outside a car. No automatic restrictions or separate driving mode are required by this product specification.
 - Future voice input may use the phone microphone; use of a connected car's Bluetooth microphone must be validated separately and is **not guaranteed** by music playback support.
 
@@ -188,7 +192,7 @@ Android constraints: use **content URIs** to access files and respect scoped sto
 | Dependency injection | Manual constructor wiring | **Use initially** | Fewer files and lower complexity than a DI framework. |
 | DI framework | Hilt | **Deferred** | Introduce only if dependency wiring becomes difficult to maintain. |
 | Background jobs | WorkManager | **Deferred** | Not needed for basic startup/manual library scanning. |
-| Speech-to-text | SpeechRecognizer or Sherpa-ONNX | **Future** | Voice control is not in MVP. |
+| Speech-to-text and wake word | Sherpa-ONNX (candidate) | **Future** | Evaluate on-device keyword spotting, VAD, and speech recognition for an explicitly enabled Voice mode. |
 | On-device SLM | Model/runtime to be benchmarked | **Future** | Natural-language intent and structured commands. |
 | Online music providers | Official/authorized provider APIs | **Future** | API access, authentication, terms and playback restrictions must be reviewed separately. |
 
@@ -409,7 +413,7 @@ refactor/playback-service
 ## 9. Post-MVP roadmap (not committed to a delivery order)
 
 1. **Advanced query understanding:** structured commands, synonyms, and eventually an on-device SLM.
-2. **Voice interaction:** a user-triggered microphone button for speech-to-text feeding the same assistant/search flow, without a required wake word or car-specific mode.
+2. **Voice interaction:** a user-triggered microphone button for speech-to-text feeding the same assistant/search flow. Optionally evaluate an explicitly enabled Maestereo wake-word Voice mode that can continue through device lock/background while its foreground service remains active; it is not a system-wide assistant trigger.
 3. **Richer local metadata:** optional user tags, aliases, genre/universe relationships, playlists, and persistent indexing when needed.
 4. **Audio understanding:** optional embeddings or acoustic classification for mood/style-based search.
 5. **Federated search:** local library plus compatible online sources through authorized APIs.

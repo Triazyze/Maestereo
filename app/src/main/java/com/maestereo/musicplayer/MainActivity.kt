@@ -48,6 +48,7 @@ private fun MaestereoApp() {
     val viewModel: LibraryViewModel = viewModel(factory = viewModelFactory)
     val uiState by viewModel.uiState.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
+    val activeSearchUiState by viewModel.activeSearchUiState.collectAsState()
     val playbackUiState by viewModel.playbackUiState.collectAsState()
     var hasAudioPermission by remember { mutableStateOf(context.hasAudioPermission()) }
     var isPlayerScreenVisible by rememberSaveable { mutableStateOf(false) }
@@ -87,10 +88,13 @@ private fun MaestereoApp() {
         LibraryScreen(
             uiState = uiState,
             playlists = playlists,
+            activeSearchUiState = activeSearchUiState,
             playbackUiState = playbackUiState,
             onRequestPermission = { permissionLauncher.launch(audioPermission()) },
             onRefresh = viewModel::refreshLibrary,
             onSearchQueryChange = viewModel::updateSearchQuery,
+            onActiveSearchQueryChange = viewModel::updateActiveSearchQuery,
+            onActiveSearchSubmit = viewModel::submitActiveSearch,
             onOpenPlayer = { isPlayerScreenVisible = true },
             onPlayTrack = viewModel::playTrack,
             onPlayRandom = viewModel::playRandomTrack,

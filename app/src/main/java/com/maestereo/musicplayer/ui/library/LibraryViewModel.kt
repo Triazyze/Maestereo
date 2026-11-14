@@ -31,12 +31,14 @@ class LibraryViewModel(
     private val searchEngine = MusicSearchEngine()
     private val mutableUiState = MutableStateFlow<LibraryUiState>(LibraryUiState.Loading)
     private val mutablePlaylists = MutableStateFlow(playlistStore.load())
+    private val mutableActiveSearchUiState = MutableStateFlow(ActiveSearchUiState())
     private var searchIndex: MusicSearchEngine.MusicSearchIndex? = null
     private var libraryJob: Job? = null
     private var searchJob: Job? = null
 
     val uiState = mutableUiState.asStateFlow()
     val playlists = mutablePlaylists.asStateFlow()
+    val activeSearchUiState = mutableActiveSearchUiState.asStateFlow()
     val playbackUiState = playbackController.uiState
 
     init {
@@ -101,6 +103,38 @@ class LibraryViewModel(
             val currentState = mutableUiState.value as? LibraryUiState.Loaded ?: return@launch
             if (currentState.searchQuery == query) {
                 mutableUiState.value = currentState.copy(searchResults = results)
+            }
+        }
+    }
+
+    fun updateActiveSearchQuery(query: String) {
+        mutableActiveSearchUiState.value = ActiveSearchUiState(query = query)
+    }
+
+    fun submitActiveSearch() {
+        val query = mutableActiveSearchUiState.value.query
+        if (query.isBlank() || mutableActiveSearchUiState.value.isSubmitting) return
+
+        mutableActiveSearchUiState.value = ActiveSearchUiState(
+            query = query,
+            isSubmitting = true,
+        )
+        viewModelScope.launch {
+            val matches = withContext(Dispatchers.Default) {
+                searchIndex?.search(query).orEmpty()
+            }
+            val currentState = mutableActiveSearchUiState.value
+            if (currentState.query != query) return@launch
+
+            if (matches.isEmpty()) {
+                mutableActiveSearchUiState.value = ActiveSearchUiState(query = query, noMatch = true)
+            } else {
+                playbackController.play(
+                    tracks = listOf(matches.first()),
+                    startIndex = 0,
+                    queueId = ACTIVE_SEARCH_QUEUE_ID,
+                )
+                mutableActiveSearchUiState.value = ActiveSearchUiState(query = query)
             }
         }
     }
@@ -199,6 +233,7 @@ class LibraryViewModel(
     private companion object {
         const val PROGRESS_UPDATE_INTERVAL_MILLIS = 500L
         const val SEARCH_DEBOUNCE_MILLIS = 200L
+        const val ACTIVE_SEARCH_QUEUE_ID = "active-search"
     }
 }
 
@@ -214,3 +249,9 @@ sealed interface LibraryUiState {
         val isRefreshing: Boolean = false,
     ) : LibraryUiState
 }
+
+data class ActiveSearchUiState(
+    val query: String = "",
+    val isSubmitting: Boolean = false,
+    val noMatch: Boolean = false,
+)

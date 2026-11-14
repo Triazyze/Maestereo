@@ -29,7 +29,9 @@ class MusicLibraryCache internal constructor(
         database.cacheDao().hasCachedTracks() || database.cacheDao().hasCompletedScan()
 
     suspend fun loadTracks(): List<MusicTrack> =
-        database.cacheDao().getTracks().map(CachedMusicTrack::toMusicTrack)
+        database.cacheDao().getTracks()
+            .map(CachedMusicTrack::toMusicTrack)
+            .sortedWith(musicTrackComparator)
 
     suspend fun replaceTracks(tracks: List<MusicTrack>) {
         database.withTransaction {

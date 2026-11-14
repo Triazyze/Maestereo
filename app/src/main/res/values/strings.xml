@@ -36,6 +36,14 @@
     <string name="search_placeholder">Title, artist, album, folder…</string>
     <string name="search_empty">No matching tracks found.</string>
     <string name="all_tracks">All</string>
+    <string name="active_search_tab">Search</string>
+    <string name="active_search_title">What do you want to hear?</string>
+    <string name="active_search_message">Enter a title, artist, album, genre, or folder. Maestereo will play the best match.</string>
+    <string name="active_search_label">Find and play</string>
+    <string name="active_search_placeholder">Try a title or artist</string>
+    <string name="active_search_action">Play best match</string>
+    <string name="active_search_working">Finding best matchâ€¦</string>
+    <string name="active_search_no_match">No matching track was found.</string>
     <string name="playlists">Playlists</string>
     <string name="create_playlist">Create playlist</string>
     <string name="playlists_empty">No playlists yet.</string>
