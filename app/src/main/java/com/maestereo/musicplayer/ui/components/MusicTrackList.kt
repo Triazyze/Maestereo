@@ -1,6 +1,7 @@
 package com.maestereo.musicplayer.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,6 +104,7 @@ fun MusicTrackList(
             TrackResults(
                 tracks = searchResults,
                 searchQuery = searchQuery,
+                currentMediaId = playbackUiState.currentMediaId,
                 onPlayTrack = onPlayTrack,
                 modifier = Modifier.weight(1f),
             )
@@ -131,6 +133,7 @@ private fun LoadingResults() {
 private fun TrackResults(
     tracks: List<MusicTrack>,
     searchQuery: String,
+    currentMediaId: String?,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -154,6 +157,7 @@ private fun TrackResults(
             itemsIndexed(tracks, key = { _, track -> track.mediaId }) { index, track ->
                 MusicTrackListItem(
                     track = track,
+                    isCurrentTrack = track.mediaId.toString() == currentMediaId,
                     onClick = { onPlayTrack(tracks, index) },
                 )
             }
@@ -231,12 +235,20 @@ private fun SearchEmptyContent() {
 @Composable
 private fun MusicTrackListItem(
     track: MusicTrack,
+    isCurrentTrack: Boolean,
     onClick: () -> Unit,
 ) {
     val details = trackDetails(track)
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(
+                color = if (isCurrentTrack) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = CURRENT_TRACK_BACKGROUND_ALPHA)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+            )
             .clickable(onClick = onClick),
     ) {
         Text(
@@ -278,3 +290,4 @@ private fun alphabeticalGroup(title: String): Char {
 
 private val ALPHABETICAL_INDEX_WIDTH = 28.dp
 private val CONTENT_HORIZONTAL_PADDING = 20.dp
+private const val CURRENT_TRACK_BACKGROUND_ALPHA = 0.5f

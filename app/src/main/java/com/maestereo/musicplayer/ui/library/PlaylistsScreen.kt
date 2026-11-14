@@ -1,6 +1,7 @@
 package com.maestereo.musicplayer.ui.library
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -272,6 +273,13 @@ private fun PlaylistDetail(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .background(
+                                color = if (track.mediaId.toString() == playbackUiState.currentMediaId) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = CURRENT_TRACK_BACKGROUND_ALPHA)
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                },
+                            )
                             .clickable { onPlayTrack(playlist.id, playlistTracks, index) }
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -420,3 +428,4 @@ private fun MusicTrack.matchesPlaylistQuery(query: String): Boolean {
 }
 
 private const val TRACK_PICKER_SEARCH_DEBOUNCE_MILLIS = 200L
+private const val CURRENT_TRACK_BACKGROUND_ALPHA = 0.5f

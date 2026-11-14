@@ -129,16 +129,11 @@ class LibraryViewModel(
 
             val bestMatch = rankedMatches.firstOrNull()
             val suggestions = rankedMatches.take(MAXIMUM_ACTIVE_SEARCH_SUGGESTIONS)
-            val randomTrack = (mutableUiState.value as? LibraryUiState.Loaded)
-                ?.tracks
-                ?.randomOrNull()
+            val libraryTracks = (mutableUiState.value as? LibraryUiState.Loaded)?.tracks.orEmpty()
+            val randomTrack = libraryTracks.randomOrNull()
             if (bestMatch == null || bestMatch.score < MINIMUM_ACTIVE_SEARCH_SCORE) {
                 randomTrack?.let { track ->
-                    playbackController.play(
-                        tracks = listOf(track),
-                        startIndex = 0,
-                        queueId = ACTIVE_SEARCH_QUEUE_ID,
-                    )
+                    playTrackFromLibrary(libraryTracks, track)
                 }
                 mutableActiveSearchUiState.value = ActiveSearchUiState(
                     query = query,
@@ -149,11 +144,7 @@ class LibraryViewModel(
                 val topMatches = rankedMatches.takeWhile {
                     it.rankingScore == bestMatch.rankingScore
                 }
-                playbackController.play(
-                    tracks = listOf(topMatches.random().track),
-                    startIndex = 0,
-                    queueId = ACTIVE_SEARCH_QUEUE_ID,
-                )
+                playTrackFromLibrary(libraryTracks, topMatches.random().track)
                 mutableActiveSearchUiState.value = ActiveSearchUiState(
                     query = query,
                     suggestions = suggestions,
@@ -241,6 +232,11 @@ class LibraryViewModel(
             LibraryUiState.Loaded(tracks)
         }
 
+    private fun playTrackFromLibrary(libraryTracks: List<MusicTrack>, track: MusicTrack) {
+        val startIndex = libraryTracks.indexOfFirst { it.mediaId == track.mediaId }
+        if (startIndex >= 0) playbackController.play(libraryTracks, startIndex)
+    }
+
     class Factory(
         private val applicationContext: Context,
     ) : ViewModelProvider.Factory {
@@ -256,7 +252,6 @@ class LibraryViewModel(
     private companion object {
         const val PROGRESS_UPDATE_INTERVAL_MILLIS = 500L
         const val SEARCH_DEBOUNCE_MILLIS = 200L
-        const val ACTIVE_SEARCH_QUEUE_ID = "active-search"
         const val MINIMUM_ACTIVE_SEARCH_SCORE = 50
         const val MAXIMUM_ACTIVE_SEARCH_SUGGESTIONS = 3
     }
