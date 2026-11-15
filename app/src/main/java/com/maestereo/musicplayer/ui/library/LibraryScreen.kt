@@ -49,6 +49,8 @@ fun LibraryScreen(
     onSearchQueryChange: (String) -> Unit,
     onActiveSearchQueryChange: (String) -> Unit,
     onActiveSearchSubmit: () -> Unit,
+    onStartVoiceSearch: () -> Unit,
+    onCancelVoiceSearch: () -> Unit,
     onOpenPlayer: () -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
     onPlayRandom: (List<MusicTrack>) -> Unit,
@@ -99,6 +101,8 @@ fun LibraryScreen(
                 onSearchQueryChange = onSearchQueryChange,
                 onActiveSearchQueryChange = onActiveSearchQueryChange,
                 onActiveSearchSubmit = onActiveSearchSubmit,
+                onStartVoiceSearch = onStartVoiceSearch,
+                onCancelVoiceSearch = onCancelVoiceSearch,
                 onOpenPlayer = onOpenPlayer,
                 onPlayTrack = onPlayTrack,
                 onPlayRandom = onPlayRandom,
@@ -172,6 +176,8 @@ private fun LibraryContent(
     onSearchQueryChange: (String) -> Unit,
     onActiveSearchQueryChange: (String) -> Unit,
     onActiveSearchSubmit: () -> Unit,
+    onStartVoiceSearch: () -> Unit,
+    onCancelVoiceSearch: () -> Unit,
     onOpenPlayer: () -> Unit,
     onPlayTrack: (List<MusicTrack>, Int) -> Unit,
     onPlayRandom: (List<MusicTrack>) -> Unit,
@@ -215,6 +221,8 @@ private fun LibraryContent(
                     isLibraryLoading = isLibraryLoading,
                     onQueryChange = onActiveSearchQueryChange,
                     onSubmit = onActiveSearchSubmit,
+                    onStartVoiceSearch = onStartVoiceSearch,
+                    onCancelVoiceSearch = onCancelVoiceSearch,
                 )
                 ALL_TRACKS_TAB_INDEX -> {
                 MusicTrackList(

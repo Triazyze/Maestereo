@@ -40,11 +40,12 @@ The long-term vision is an **intelligent music assistant** that accepts natural-
 9. **Continue playback in the background** and expose the current track, artwork when available, playback state, and transport controls through a Media3 media session, Android system controls, and compatible Bluetooth devices (including car stereos).
 10. **Refresh the library** on app startup and through a manual refresh action. Handle moved, deleted, or newly added files.
 11. **Handle failures gracefully:** permission denial, empty library, deleted files, unreadable media, missing metadata, and unsupported audio formats.
+12. **Provide user-triggered on-device speech-to-text** through Android's `SpeechRecognizer` when the device supports it, then submit the transcript to the existing search flow.
 
 ### 2.2 Explicitly out of scope for the MVP
 
 - SLM, LLM, generative AI, prompt handling, or semantic/vector search.
-- Microphone input, speech-to-text, wake words, or voice commands.
+- Continuous microphone input, wake words, background microphone capture, or system-wide voice commands.
 - Natural-language commands such as `Play something like Skyrim`. The MVP is **keyword search**, not an assistant.
 - YouTube, SoundCloud, streaming providers, online catalogs, or provider account sign-in.
 - Cloud sync, user accounts, a dedicated backend, or remote databases.
@@ -79,15 +80,14 @@ The player is a **regular Android media application**, not a Bluetooth manager. 
 - A Bluetooth stereo accepting music over A2DP does not necessarily expose its microphone to a future speech-recognition feature; music output and microphone input are separate concerns.
 - Resuming playback **after the media service has been destroyed or the phone restarted** is a distinct enhancement that requires explicitly implementing Media3 playback resumption and persistence. Do not claim it works merely because background playback works.
 
-### 2.4 Long-term voice interaction (not in MVP)
+### 2.4 Voice interaction
 
-- Provide a **user-triggered microphone button** in the app when voice recognition is implemented.
-- Convert the spoken command to text, then interpret it with an on-device SLM and execute it against real available music sources.
-- Favor short commands and direct actions, with concise error feedback.
-- A future optional **Voice mode** may listen for a Maestereo-specific wake word while the app is already running. The user must explicitly enable this mode from a visible Maestereo screen; it is not a system-wide assistant trigger.
-- When Voice mode is enabled, use a microphone foreground service with a persistent notification so listening can continue while the device is locked, the screen is off, or another app is visible. The user must be able to stop the mode from the app or notification.
-- Voice mode must not attempt to launch or revive Maestereo after force-stop, process termination, reboot, or when the service is not already active. Battery optimizations and device-specific background limits can still end listening.
-- Sherpa-ONNX is the preferred candidate to evaluate for on-device keyword spotting, VAD, and speech recognition. Its model size, latency, battery use, and Android compatibility must be validated before adoption.
+- Provide a **user-triggered microphone button** in the app. It uses Android's on-device `SpeechRecognizer` only when that capability is available on the device.
+- Pass the resulting transcript through the same keyword-search flow as typed text. No semantic interpretation is added at this stage.
+- The first version is push-to-talk. Android determines the end of speech; the app does not implement its own voice activity detection.
+- Show clear feedback for unavailable recognition, missing microphone permission, no speech, and recognition errors.
+- A future optional **Voice mode** may listen for a Maestereo-specific wake word while the app is already running. It must be explicitly enabled from a visible Maestereo screen; it is not a system-wide assistant trigger.
+- Sherpa-ONNX remains a candidate to evaluate later for guaranteed offline recognition, keyword spotting, and voice activity detection. Its model size, latency, battery use, and Android compatibility must be validated before adoption.
 - Keep the app useful outside a car. No automatic restrictions or separate driving mode are required by this product specification.
 - Future voice input may use the phone microphone; use of a connected car's Bluetooth microphone must be validated separately and is **not guaranteed** by music playback support.
 
@@ -192,7 +192,8 @@ Android constraints: use **content URIs** to access files and respect scoped sto
 | Dependency injection | Manual constructor wiring | **Use initially** | Fewer files and lower complexity than a DI framework. |
 | DI framework | Hilt | **Deferred** | Introduce only if dependency wiring becomes difficult to maintain. |
 | Background jobs | WorkManager | **Deferred** | Not needed for basic startup/manual library scanning. |
-| Speech-to-text and wake word | Sherpa-ONNX (candidate) | **Future** | Evaluate on-device keyword spotting, VAD, and speech recognition for an explicitly enabled Voice mode. |
+| Speech-to-text | Android `SpeechRecognizer` (on-device where available) | **Use** | Uses the phone's recognition service for user-triggered voice search without bundling a model. |
+| Wake word and guaranteed offline recognition | Sherpa-ONNX (candidate) | **Future** | Evaluate its model size, VAD, latency, battery use, and Android compatibility before adoption. |
 | On-device SLM | Model/runtime to be benchmarked | **Future** | Natural-language intent and structured commands. |
 | Online music providers | Official/authorized provider APIs | **Future** | API access, authentication, terms and playback restrictions must be reviewed separately. |
 
@@ -317,7 +318,7 @@ Music titles, artist names, album names, and folder names are **user data** and 
 - Do not swallow exceptions silently or log personally sensitive file locations unnecessarily.
 - Follow Android permission and service lifecycle requirements; release media/session resources correctly.
 - Preserve external media controls, audio focus handling, audio-becoming-noisy behavior, and consistent session metadata when changing playback code.
-- Do not add Bluetooth-specific permissions, custom device pairing, microphone permissions, or driving-state detection without a feature that actually requires them.
+- Do not add Bluetooth-specific permissions, custom device pairing, or driving-state detection without a feature that actually requires them. The user-triggered voice-search feature is the explicit exception that requires microphone permission.
 - Centralize UI strings in Android resources rather than hardcoding screen copy throughout Composables.
 
 ### 6.5 Tests and quality checks
@@ -408,7 +409,7 @@ refactor/playback-service
 - [ ] Playback controls and queue behave predictably.
 - [ ] Refresh updates added, moved, and removed media.
 - [ ] Source code, comments, documentation, tests, branches, and commits are in English.
-- [ ] No SLM, speech recognition, streaming integration, backend, or unnecessary database was introduced into the MVP.
+- [ ] No SLM, streaming integration, backend, or unnecessary database was introduced into the MVP.
 
 ## 9. Post-MVP roadmap (not committed to a delivery order)
 
@@ -434,7 +435,8 @@ A future SLM should **interpret intent**, not invent tracks. The application sho
 | Bluetooth audio and compatible external media controls | **Required for MVP** |
 | General-purpose app; car Bluetooth is one use case | **Required** |
 | Android Auto / Cast / car-only features | **Not in MVP** |
-| Push-to-talk microphone, SLM, and voice recognition | **Deferred** |
+| User-triggered on-device speech-to-text | **Adopted** |
+| SLM, wake word, and continuous voice mode | **Deferred** |
 | In-memory index, no app SQLite initially | **Adopted for MVP** |
 | Feature-based modular monolith | **Adopted** |
 | Lightweight MVVM only where beneficial | **Adopted** |

@@ -51,12 +51,19 @@ private fun MaestereoApp() {
     val activeSearchUiState by viewModel.activeSearchUiState.collectAsState()
     val playbackUiState by viewModel.playbackUiState.collectAsState()
     var hasAudioPermission by remember { mutableStateOf(context.hasAudioPermission()) }
+    var hasMicrophonePermission by remember { mutableStateOf(context.hasMicrophonePermission()) }
     var isPlayerScreenVisible by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasAudioPermission = granted
         if (!granted) viewModel.onPermissionDenied()
+    }
+    val microphonePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasMicrophonePermission = granted
+        if (granted) viewModel.startVoiceSearch() else viewModel.onMicrophonePermissionDenied()
     }
 
     LaunchedEffect(hasAudioPermission) {
@@ -95,6 +102,14 @@ private fun MaestereoApp() {
             onSearchQueryChange = viewModel::updateSearchQuery,
             onActiveSearchQueryChange = viewModel::updateActiveSearchQuery,
             onActiveSearchSubmit = viewModel::submitActiveSearch,
+            onStartVoiceSearch = {
+                if (hasMicrophonePermission) {
+                    viewModel.startVoiceSearch()
+                } else {
+                    microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            onCancelVoiceSearch = viewModel::cancelVoiceSearch,
             onOpenPlayer = { isPlayerScreenVisible = true },
             onPlayTrack = viewModel::playTrack,
             onPlayRandom = viewModel::playRandomTrack,
@@ -111,6 +126,9 @@ private fun MaestereoApp() {
 
 private fun Context.hasAudioPermission(): Boolean =
     checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED
+
+private fun Context.hasMicrophonePermission(): Boolean =
+    checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
 private fun audioPermission(): String =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

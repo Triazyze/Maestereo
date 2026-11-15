@@ -90,6 +90,14 @@ class PlaybackController(
         }
     }
 
+    fun pause() {
+        controller?.pause()
+    }
+
+    fun resume() {
+        controller?.play()
+    }
+
     fun skipToPrevious() {
         controller?.seekToPreviousMediaItem()
     }

@@ -11,6 +11,8 @@ import com.maestereo.musicplayer.music.playback.PlaybackController
 import com.maestereo.musicplayer.music.playlist.Playlist
 import com.maestereo.musicplayer.music.playlist.PlaylistStore
 import com.maestereo.musicplayer.music.search.MusicSearchEngine
+import com.maestereo.musicplayer.music.voice.VoiceRecognitionState
+import com.maestereo.musicplayer.music.voice.VoiceSearchRecognizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,9 +34,15 @@ class LibraryViewModel(
     private val mutableUiState = MutableStateFlow<LibraryUiState>(LibraryUiState.Loading)
     private val mutablePlaylists = MutableStateFlow(playlistStore.load())
     private val mutableActiveSearchUiState = MutableStateFlow(ActiveSearchUiState())
+    private val voiceSearchRecognizer = VoiceSearchRecognizer(
+        context = applicationContext,
+        onStateChange = ::updateVoiceRecognitionState,
+        onResult = ::handleVoiceTranscript,
+    )
     private var searchIndex: MusicSearchEngine.MusicSearchIndex? = null
     private var libraryJob: Job? = null
     private var searchJob: Job? = null
+    private var resumePlaybackAfterVoiceSearch = false
 
     val uiState = mutableUiState.asStateFlow()
     val playlists = mutablePlaylists.asStateFlow()
@@ -153,6 +161,29 @@ class LibraryViewModel(
         }
     }
 
+    fun startVoiceSearch() {
+        if (mutableUiState.value !is LibraryUiState.Loaded) return
+        if (mutableActiveSearchUiState.value.voiceRecognitionState == VoiceRecognitionState.Listening) {
+            cancelVoiceSearch()
+            return
+        }
+
+        resumePlaybackAfterVoiceSearch = playbackUiState.value.isPlaying
+        if (resumePlaybackAfterVoiceSearch) playbackController.pause()
+        voiceSearchRecognizer.start()
+    }
+
+    fun cancelVoiceSearch() {
+        voiceSearchRecognizer.cancel()
+        resumePlaybackIfNeeded()
+    }
+
+    fun onMicrophonePermissionDenied() {
+        mutableActiveSearchUiState.value = mutableActiveSearchUiState.value.copy(
+            voiceRecognitionState = VoiceRecognitionState.PermissionDenied,
+        )
+    }
+
     fun playTrack(tracks: List<MusicTrack>, startIndex: Int) {
         playbackController.play(tracks, startIndex)
     }
@@ -213,6 +244,7 @@ class LibraryViewModel(
     override fun onCleared() {
         libraryJob?.cancel()
         searchJob?.cancel()
+        voiceSearchRecognizer.release()
         playbackController.release()
         super.onCleared()
     }
@@ -235,6 +267,34 @@ class LibraryViewModel(
     private fun playTrackFromLibrary(libraryTracks: List<MusicTrack>, track: MusicTrack) {
         val startIndex = libraryTracks.indexOfFirst { it.mediaId == track.mediaId }
         if (startIndex >= 0) playbackController.play(libraryTracks, startIndex)
+    }
+
+    private fun updateVoiceRecognitionState(state: VoiceRecognitionState) {
+        mutableActiveSearchUiState.value = mutableActiveSearchUiState.value.copy(
+            voiceRecognitionState = state,
+        )
+        if (
+            state == VoiceRecognitionState.Unavailable ||
+            state == VoiceRecognitionState.NoSpeech ||
+            state == VoiceRecognitionState.Error
+        ) {
+            resumePlaybackIfNeeded()
+        }
+    }
+
+    private fun handleVoiceTranscript(transcript: String) {
+        resumePlaybackAfterVoiceSearch = false
+        mutableActiveSearchUiState.value = mutableActiveSearchUiState.value.copy(
+            query = transcript,
+            voiceRecognitionState = VoiceRecognitionState.Idle,
+            isRandomFallback = false,
+        )
+        submitActiveSearch()
+    }
+
+    private fun resumePlaybackIfNeeded() {
+        if (resumePlaybackAfterVoiceSearch) playbackController.resume()
+        resumePlaybackAfterVoiceSearch = false
     }
 
     class Factory(
@@ -275,4 +335,5 @@ data class ActiveSearchUiState(
     val isSubmitting: Boolean = false,
     val suggestions: List<MusicSearchEngine.SearchResult> = emptyList(),
     val isRandomFallback: Boolean = false,
+    val voiceRecognitionState: VoiceRecognitionState = VoiceRecognitionState.Idle,
 )
